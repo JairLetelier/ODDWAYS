@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Oddways</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:#fff;font:16px system-ui,sans-serif;padding-bottom:90px}
+[hidden]{display:none!important}
+.full{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;z-index:9}
+.full .l{width:min(60vw,240px)}.full .n{width:min(75vw,300px)}
+header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;border-bottom:2px solid #f00}
+header img{height:52px}header .n{height:16px}header button{margin-left:auto}
+main,header{max-width:640px;margin:auto}main{padding:16px}
+input,select,button{font:inherit;color:#fff;background:#161616;border:1px solid #333;border-radius:10px;padding:11px;min-width:0}
+input,select{width:100%}
+button{cursor:pointer}button.r{background:#d60000;border-color:#d60000;font-weight:600}
+button:disabled{opacity:.5}
+form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px}
+.card{background:#101010;border:1px solid #262626;border-radius:14px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.big{font-size:2rem;font-weight:700}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+small,.m{color:#999}
+.row{display:flex;justify-content:space-between;gap:10px}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acc button{padding:7px 11px;font-size:.9rem}
+.item{border:1px dashed #333;border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr 70px;gap:8px}
+.item .w{grid-column:1/-1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#000;border-top:1px solid #262626}
+nav button{flex:1}nav .on{border-color:#f00;color:#f55}
+#msg{position:fixed;left:16px;right:16px;bottom:90px;background:#fff;color:#000;padding:12px;border-radius:10px;text-align:center;z-index:10}
+</style>
+</head>
+<body>
+<div class="full" id="splash"><img class="l" src="logo.svg" alt="Logo"><img class="n" src="nombre.svg" alt="Oddways"></div>
+
+<div class="full" id="login" hidden>
+  <img class="l" src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways">
+  <form id="fl"><input type="password" id="clave" placeholder="Clave" required autocomplete="current-password"><button class="r">Entrar</button></form>
+</div>
+
+<div id="app" hidden>
+  <header><img src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways"><button id="salir">Salir</button></header>
+  <main id="main"></main>
+  <nav><button data-t="res">Resumen</button><button data-t="ped">Pedidos</button><button data-t="mov">Gastos y caja</button></nav>
+</div>
+<div id="msg" hidden></div>
+
+<script src="config.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const $$ = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('es-CL');
+const uid = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const store = {
+  get: () => { try { return localStorage.getItem('clave') || ''; } catch { return ''; } },
+  set: v => { try { localStorage.setItem('clave', v); } catch {} }
+};
+let clave = store.get(), db, tab = 'res', filtro = 'pendiente', ocupado = false;
+
+function aviso(t) { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(m.t); m.t = setTimeout(() => m.hidden = true, 3500); }
+
+async function api(accion, datos) {
+  if (ocupado) return false;
+  ocupado = true; document.body.style.cursor = 'wait';
+  if (accion !== 'leer') aviso('Guardando…');
+  try {
+    if (!API_URL) throw new Error('Falta pegar la URL en config.js');
+    // text/plain evita el preflight CORS que Apps Script no admite
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ clave, accion, datos }) });
+    const j = await r.json();
+    if (!j.ok) { if (j.error === 'Clave incorrecta') salir(); throw new Error(j.error); }
+    db = j.datos;
+    db.pedidos.forEach(p => { try { p.lista = JSON.parse(p.items); } catch { p.lista = []; } });
+    $('#msg').hidden = true;
+    return true;
+  } catch (e) {
+    aviso(e instanceof TypeError ? 'Sin conexión con Google. Intenta otra vez' : e.message);
+    return false;
+  } finally { ocupado = false; document.body.style.cursor = ''; }
+}
+async function hacer(accion, datos) { if (await api(accion, datos)) { render(); return true; } return false; }
+
+const pagosDe = id => db.pagos.filter(p => p.pedidoId === id);
+const pagado = id => pagosDe(id).reduce((s, p) => s + Number(p.monto), 0);
+const suma = t => db.movs.filter(m => m.tipo === t).reduce((s, m) => s + Number(m.monto), 0);
+
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.className = b.dataset.t === tab ? 'on' : '');
+  ({ res: vResumen, ped: vPedidos, mov: vMovs })[tab]();
+}
+
+function vResumen() {
+  const cobrado = db.pagos.reduce((s, p) => s + Number(p.monto), 0);
+  const gastos = suma('gasto');
+  const porCobrar = db.pedidos.filter(p => p.estado !== 'cancelado').reduce((s, p) => s + p.precio - pagado(p.id), 0);
+  const entregar = db.pedidos.filter(p => p.estado === 'pendiente').length;
+  const card = (t, v, n) => `<div class="card"><small>${t}</small><div class="big">${v}</div><small>${n}</small></div>`;
+  $('#main').innerHTML = card('Total en caja', $$(cobrado + suma('aporte') - gastos - suma('retiro')), 'Debe cuadrar con tu cuenta') +
+    `<div class="g">${card('Invertido', $$(gastos), 'Suma de gastos')}${card('Ganancia', $$(cobrado - gastos), 'Cobrado menos gastos')}
+    ${card('Por cobrar', $$(porCobrar), 'Saldos pendientes')}${card('Por entregar', entregar, 'Pedidos')}</div>
+    <button id="act">Actualizar</button>`;
+  $('#act').onclick = () => hacer('leer');
+}
+
+function vPedidos() {
+  const lista = db.pedidos.filter(p => p.estado === filtro).reverse();
+  $('#main').innerHTML = `<button class="r" data-a="nuevo" style="width:100%">+ Nuevo pedido</button>
+  <div class="acc" style="margin-bottom:12px">${[['pendiente', 'Pendientes'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados']]
+    .map(([v, t]) => `<button data-a="filtro" data-id="${v}" class="${filtro === v ? 'r' : ''}">${t}</button>`).join('')}</div>` +
+  (lista.map(p => {
+    const pg = pagado(p.id), falta = p.precio - pg, c = p.estado === 'cancelado', id = esc(p.id);
+    const b = (a, t, k = '') => `<button data-a="${a}" data-id="${id}" class="${k}">${t}</button>`;
+    return `<div class="card"><div class="row"><b>${esc(p.nombre)}</b><b>${$$(p.precio)}</b></div>
+    ${p.lista.map(i => `<div>${esc(i.cant)} × talla ${esc(i.talla)}, ${esc(i.color)}${i.estampado ? ' · ' + esc(i.estampado) : ''}</div>`).join('')}
+    <small>${esc(p.fecha)} · ${c ? 'Cancelado, abono devuelto' : falta ? `Pagado ${$$(pg)} · Falta ${$$(falta)}` : 'Pagado completo'}</small>
+    ${pagosDe(p.id).map(x => `<div class="row m"><small>${esc(x.fecha)} ${x.monto < 0 ? 'Devolución' : 'Pago'} ${$$(Number(x.monto))}</small>${c ? '' : `<button data-a="borrarPago" data-id="${esc(x.id)}" aria-label="Borrar pago">✕</button>`}</div>`).join('')}
+    <div class="acc">${c ? '' : (falta ? b('abonar', 'Agregar abono') + b('completo', 'Pagado completo', 'r') : '') +
+      b('estado', p.estado === 'pendiente' ? 'Marcar entregado' : 'Volver a pendiente') + b('editar', 'Editar') + b('cancelar', 'Cancelar pedido')}
+      ${b('borrarPedido', 'Eliminar')}</div></div>`;
+  }).join('') || '<p class="m">No hay pedidos aquí.</p>');
+}
+
+const itemHTML = (i = {}) => `<div class="item">
+  <input name="talla" placeholder="Talla" required value="${esc(i.talla)}">
+  <input name="color" placeholder="Color" required value="${esc(i.color)}">
+  <input name="cant" type="number" min="1" required value="${esc(i.cant || 1)}" aria-label="Cantidad">
+  <input class="w" name="estampado" placeholder="Estampado (opcional): polera de Sonic" value="${esc(i.estampado)}">
+  <button type="button" class="w" data-a="quitar">Quitar polera</button></div>`;
+
+function formPedido(p) {
+  const id = p ? p.id : uid();
+  $('#main').innerHTML = `<form id="f"><h2>${p ? 'Editar' : 'Nuevo'} pedido</h2>
+    <input name="nombre" placeholder="Nombre" required value="${esc(p?.nombre)}">
+    <div id="items" style="display:contents">${(p?.lista.length ? p.lista : [{}]).map(itemHTML).join('')}</div>
+    <button type="button" data-a="otra">+ Agregar otra polera</button>
+    <input name="precio" type="number" min="1" inputmode="numeric" placeholder="Precio total" required value="${esc(p?.precio)}">
+    ${p ? '' : '<input name="abono" type="number" min="0" inputmode="numeric" placeholder="Abono (opcional)">'}
+    <button class="r">Guardar</button><button type="button" data-a="volver">Volver</button></form>`;
+  $('#f').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target;
+    const items = [...f.querySelectorAll('.item')].map(d => Object.fromEntries([...d.querySelectorAll('input')].map(i => [i.name, i.value.trim()])));
+    filtro = p ? p.estado : 'pendiente';
+    await hacer('pedido', { id, nombre: f.elements.nombre.value, items, precio: f.elements.precio.value, abono: Number(f.elements.abono?.value || 0) });
+  };
+}
+
+function vMovs(m) {
+  const id = m ? m.id : uid();
+  $('#main').innerHTML = `<form id="f" class="card"><select name="tipo">
+    <option value="gasto">Gasto (material)</option><option value="aporte">Aporte (plata de tu bolsillo)</option><option value="retiro">Retiro (plata que sacas)</option></select>
+    <input name="detalle" placeholder="¿En qué fue? Ej: DTF, poleras" required value="${esc(m?.detalle)}">
+    <input name="monto" type="number" min="1" inputmode="numeric" placeholder="Total" required value="${esc(m?.monto)}">
+    <button class="r">${m ? 'Guardar cambios' : 'Agregar'}</button></form>` +
+    db.movs.slice().reverse().map(x => `<div class="card"><div class="row"><b>${esc(x.detalle)}</b><b>${x.tipo === 'aporte' ? '+' : '−'}${$$(Number(x.monto))}</b></div>
+    <small>${esc(x.fecha)} · ${esc(x.tipo)}</small><div class="acc"><button data-a="editarMov" data-id="${esc(x.id)}">Editar</button><button data-a="borrarMov" data-id="${esc(x.id)}">Eliminar</button></div></div>`).join('');
+  if (m) $('#f').elements.tipo.value = m.tipo;
+  $('#f').onsubmit = e => { e.preventDefault(); hacer('mov', { id, ...Object.fromEntries(new FormData(e.target)) }); };
+}
+
+$('#main').onclick = e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, id = b.dataset.id, p = db.pedidos.find(x => x.id === id);
+  if (a === 'nuevo') formPedido();
+  else if (a === 'editar') formPedido(p);
+  else if (a === 'volver') render();
+  else if (a === 'otra') $('#items').insertAdjacentHTML('beforeend', itemHTML());
+  else if (a === 'quitar') { if (document.querySelectorAll('.item').length > 1) b.parentElement.remove(); }
+  else if (a === 'filtro') { filtro = id; render(); }
+  else if (a === 'abonar') { const m = prompt('Monto del abono'); if (m) hacer('pago', { id: uid(), pedidoId: id, monto: m.replace(/[$.\s]/g, '') }); }
+  else if (a === 'completo') { const f = p.precio - pagado(id); if (confirm('¿Registrar pago de ' + $$(f) + '?')) hacer('pago', { id: uid(), pedidoId: id, monto: f }); }
+  else if (a === 'estado') hacer('estado', { id, estado: p.estado === 'pendiente' ? 'entregado' : 'pendiente' });
+  else if (a === 'cancelar') { if (confirm('¿Cancelar el pedido? Se devolverá ' + $$(pagado(id)) + ' y se restará de la caja. No se puede deshacer.')) hacer('cancelar', { id }); }
+  else if (a === 'borrarPedido') { if (confirm('¿Eliminar el pedido y sus pagos? La caja cambiará. No se puede deshacer.')) hacer('borrarPedido', { id }); }
+  else if (a === 'borrarPago') { if (confirm('¿Borrar este pago?')) hacer('borrarPago', { id }); }
+  else if (a === 'editarMov') { vMovs(db.movs.find(x => x.id === id)); scrollTo(0, 0); }
+  else if (a === 'borrarMov') { if (confirm('¿Eliminar este movimiento?')) hacer('borrarMov', { id }); }
+};
+document.querySelector('nav').onclick = e => { if (e.target.dataset.t && db) { tab = e.target.dataset.t; render(); } };
+
+function mostrar(dentro) { $('#login').hidden = dentro; $('#app').hidden = !dentro; }
+function salir() { clave = ''; store.set(''); db = null; $('#clave').value = ''; mostrar(false); }
+async function entrar() { if (await api('leer')) { store.set(clave); mostrar(true); render(); } else mostrar(false); }
+$('#salir').onclick = salir;
+$('#fl').onsubmit = e => { e.preventDefault(); clave = $('#clave').value; entrar(); };
+setTimeout(async () => { if (clave) await entrar(); else mostrar(false); $('#splash').hidden = true; }, 1500);
+</script>
+</body>
+</html>
