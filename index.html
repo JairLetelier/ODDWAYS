@@ -11,30 +11,45 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
+:root{--r:#e10600;--s:#121214;--b:#26262b;--m:#8e8e99}
 *{box-sizing:border-box;margin:0}
-body{background:#000;color:#fff;font:16px system-ui,sans-serif;padding-bottom:90px}
+body{background:#08080a;color:#f4f4f5;font:15px/1.45 system-ui,-apple-system,sans-serif;padding-bottom:calc(92px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
-.full{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;z-index:9}
-.full .l{width:min(60vw,240px)}.full .n{width:min(75vw,300px)}
-header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;border-bottom:2px solid #f00}
-header img{height:52px}header .n{height:16px}header button{margin-left:auto}
+.full{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#2a0504,#000 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:28px;z-index:9}
+.full .l{width:min(58vw,230px)}.full .n{width:min(68vw,270px)}.full form{max-width:320px;margin-top:16px}
+header{position:sticky;top:0;z-index:5;background:#08080aee;backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--b)}
+header img{height:44px}header .n{height:15px}header button{margin-left:auto;background:none;color:var(--m);padding:6px 12px;font-size:.85rem}
 main,header{max-width:640px;margin:auto}main{padding:16px}
-input,select,button{font:inherit;color:#fff;background:#161616;border:1px solid #333;border-radius:10px;padding:11px;min-width:0}
-input,select{width:100%}
-button{cursor:pointer}button.r{background:#d60000;border-color:#d60000;font-weight:600}
-button:disabled{opacity:.5}
-form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px}
-.card{background:#101010;border:1px solid #262626;border-radius:14px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
-.big{font-size:2rem;font-weight:700}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-small,.m{color:#999}
-.row{display:flex;justify-content:space-between;gap:10px}
-.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acc button{padding:7px 11px;font-size:.9rem}
-.item{border:1px dashed #333;border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr 70px;gap:8px}
-.item .w{grid-column:1/-1}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#000;border-top:1px solid #262626}
-nav button{flex:1}nav .on{border-color:#f00;color:#f55}
-#msg{position:fixed;left:16px;right:16px;bottom:90px;background:#fff;color:#000;padding:12px;border-radius:10px;text-align:center;z-index:10}
+h2{font-size:1.25rem}
+input,select,button{font:inherit;color:inherit;background:var(--s);border:1px solid var(--b);border-radius:12px;padding:12px 14px;min-width:0}
+input,select{width:100%;font-size:16px}input:focus,select:focus{outline:none;border-color:var(--r)}
+button{cursor:pointer;font-weight:500}button:active{transform:scale(.97)}
+button.r{background:var(--r);border-color:var(--r);font-weight:700}
+form{display:flex;flex-direction:column;gap:10px;width:100%}
+.card{background:var(--s);border:1px solid var(--b);border-radius:18px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+.hero{background:linear-gradient(135deg,#e10600,#5c0200);border:0;padding:24px 20px;box-shadow:0 10px 30px #e1060033}
+.hero small{color:#ffd9d8}.hero .big{font-size:2.6rem}
+small,.m{color:var(--m);font-size:.82rem}
+.big{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin:2px 0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g .card{margin:0}.g{margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--s);border-radius:14px;padding:4px;margin:12px 0}
+.tabs button{border:0;background:none;color:var(--m);padding:8px 2px;font-size:.88rem}.tabs button.r{background:#2b2b31;color:#fff}
+.wide{width:100%}
+.estado{display:inline-block;border-radius:99px;padding:3px 10px;font-size:.75rem;font-weight:700;margin:8px 0}
+.debe{background:#3a2a05;color:#ffc83d}.ok{background:#0b3019;color:#4ade80}.no{background:#26262b;color:var(--m)}
+.pagos{border-top:1px solid var(--b);margin-top:4px;padding-top:4px}
+.pagos button{background:none;border:0;color:var(--m);padding:4px 8px}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.acc button{padding:9px;font-size:.85rem;background:#1b1b1f}.acc button.r{background:var(--r)}
+.acc .x{background:none;color:#ff6b66}
+.item{border:1px solid var(--b);border-radius:16px;padding:10px;display:grid;grid-template-columns:1fr 1fr 70px;gap:8px}
+.item .w{grid-column:1/-1}.item button{background:none;border:0;color:var(--m);padding:4px;font-size:.85rem}
+.mas{color:#4ade80}.menos{color:#ff6b66}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0d0ff2;border-top:1px solid var(--b)}
+nav button{flex:1;max-width:200px;background:none;border:0;color:var(--m);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;font-size:.75rem}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav .on{color:#ff3b35}
+#msg{position:fixed;left:16px;right:16px;bottom:100px;max-width:420px;margin:auto;background:#fff;color:#000;padding:12px;border-radius:12px;text-align:center;font-weight:600;z-index:10}
 </style>
 </head>
 <body>
@@ -48,7 +63,7 @@ nav button{flex:1}nav .on{border-color:#f00;color:#f55}
 <div id="app" hidden>
   <header><img src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways"><button id="salir">Salir</button></header>
   <main id="main"></main>
-  <nav><button data-t="res">Resumen</button><button data-t="ped">Pedidos</button><button data-t="mov">Gastos y caja</button></nav>
+  <nav><button data-t="res"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Resumen</button><button data-t="ped"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Pedidos</button><button data-t="mov"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18M16 15h2"/></svg>Gastos y caja</button></nav>
 </div>
 <div id="msg" hidden></div>
 
@@ -101,29 +116,30 @@ function vResumen() {
   const gastos = suma('gasto');
   const porCobrar = db.pedidos.filter(p => p.estado !== 'cancelado').reduce((s, p) => s + p.precio - pagado(p.id), 0);
   const entregar = db.pedidos.filter(p => p.estado === 'pendiente').length;
-  const card = (t, v, n) => `<div class="card"><small>${t}</small><div class="big">${v}</div><small>${n}</small></div>`;
-  $('#main').innerHTML = card('Total en caja', $$(cobrado + suma('aporte') - gastos - suma('retiro')), 'Debe cuadrar con tu cuenta') +
+  const card = (t, v, n, k = '') => `<div class="card ${k}"><small>${t}</small><div class="big">${v}</div><small>${n}</small></div>`;
+  $('#main').innerHTML = card('Total en caja', $$(cobrado + suma('aporte') - gastos - suma('retiro')), 'Debe cuadrar con tu cuenta', 'hero') +
     `<div class="g">${card('Invertido', $$(gastos), 'Suma de gastos')}${card('Ganancia', $$(cobrado - gastos), 'Cobrado menos gastos')}
     ${card('Por cobrar', $$(porCobrar), 'Saldos pendientes')}${card('Por entregar', entregar, 'Pedidos')}</div>
-    <button id="act">Actualizar</button>`;
+    <button id="act" class="wide">Actualizar</button>`;
   $('#act').onclick = () => hacer('leer');
 }
 
 function vPedidos() {
   const lista = db.pedidos.filter(p => p.estado === filtro).reverse();
-  $('#main').innerHTML = `<button class="r" data-a="nuevo" style="width:100%">+ Nuevo pedido</button>
-  <div class="acc" style="margin-bottom:12px">${[['pendiente', 'Pendientes'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados']]
+  $('#main').innerHTML = `<button class="r wide" data-a="nuevo">+ Nuevo pedido</button>
+  <div class="tabs">${[['pendiente', 'Pendientes'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados']]
     .map(([v, t]) => `<button data-a="filtro" data-id="${v}" class="${filtro === v ? 'r' : ''}">${t}</button>`).join('')}</div>` +
   (lista.map(p => {
     const pg = pagado(p.id), falta = p.precio - pg, c = p.estado === 'cancelado', id = esc(p.id);
     const b = (a, t, k = '') => `<button data-a="${a}" data-id="${id}" class="${k}">${t}</button>`;
     return `<div class="card"><div class="row"><b>${esc(p.nombre)}</b><b>${$$(p.precio)}</b></div>
     ${p.lista.map(i => `<div>${esc(i.cant)} × talla ${esc(i.talla)}, ${esc(i.color)}${i.estampado ? ' · ' + esc(i.estampado) : ''}</div>`).join('')}
-    <small>${esc(p.fecha)} · ${c ? 'Cancelado, abono devuelto' : falta ? `Pagado ${$$(pg)} · Falta ${$$(falta)}` : 'Pagado completo'}</small>
-    ${pagosDe(p.id).map(x => `<div class="row m"><small>${esc(x.fecha)} ${x.monto < 0 ? 'Devolución' : 'Pago'} ${$$(Number(x.monto))}</small>${c ? '' : `<button data-a="borrarPago" data-id="${esc(x.id)}" aria-label="Borrar pago">✕</button>`}</div>`).join('')}
+    <span class="estado ${c ? 'no' : falta ? 'debe' : 'ok'}">${c ? 'Cancelado, abono devuelto' : falta ? `Pagado ${$$(pg)} · Falta ${$$(falta)}` : 'Pagado completo'}</span> <small>${esc(p.fecha)}</small>
+    <div class="pagos">
+    ${pagosDe(p.id).map(x => `<div class="row m"><small>${esc(x.fecha)} ${x.monto < 0 ? 'Devolución' : 'Pago'} ${$$(Number(x.monto))}</small>${c ? '' : `<button data-a="borrarPago" data-id="${esc(x.id)}" aria-label="Borrar pago">✕</button>`}</div>`).join('')}</div>
     <div class="acc">${c ? '' : (falta ? b('abonar', 'Agregar abono') + b('completo', 'Pagado completo', 'r') : '') +
       b('estado', p.estado === 'pendiente' ? 'Marcar entregado' : 'Volver a pendiente') + b('editar', 'Editar') + b('cancelar', 'Cancelar pedido')}
-      ${b('borrarPedido', 'Eliminar')}</div></div>`;
+      ${b('borrarPedido', 'Eliminar', 'x')}</div></div>`;
   }).join('') || '<p class="m">No hay pedidos aquí.</p>');
 }
 
@@ -159,7 +175,7 @@ function vMovs(m) {
     <input name="detalle" placeholder="¿En qué fue? Ej: DTF, poleras" required value="${esc(m?.detalle)}">
     <input name="monto" type="number" min="1" inputmode="numeric" placeholder="Total" required value="${esc(m?.monto)}">
     <button class="r">${m ? 'Guardar cambios' : 'Agregar'}</button></form>` +
-    db.movs.slice().reverse().map(x => `<div class="card"><div class="row"><b>${esc(x.detalle)}</b><b>${x.tipo === 'aporte' ? '+' : '−'}${$$(Number(x.monto))}</b></div>
+    db.movs.slice().reverse().map(x => `<div class="card"><div class="row"><b>${esc(x.detalle)}</b><b class="${x.tipo === 'aporte' ? 'mas' : 'menos'}">${x.tipo === 'aporte' ? '+' : '−'}${$$(Number(x.monto))}</b></div>
     <small>${esc(x.fecha)} · ${esc(x.tipo)}</small><div class="acc"><button data-a="editarMov" data-id="${esc(x.id)}">Editar</button><button data-a="borrarMov" data-id="${esc(x.id)}">Eliminar</button></div></div>`).join('');
   if (m) $('#f').elements.tipo.value = m.tipo;
   $('#f').onsubmit = e => { e.preventDefault(); hacer('mov', { id, ...Object.fromEntries(new FormData(e.target)) }); };
@@ -183,7 +199,7 @@ $('#main').onclick = e => {
   else if (a === 'editarMov') { vMovs(db.movs.find(x => x.id === id)); scrollTo(0, 0); }
   else if (a === 'borrarMov') { if (confirm('¿Eliminar este movimiento?')) hacer('borrarMov', { id }); }
 };
-document.querySelector('nav').onclick = e => { if (e.target.dataset.t && db) { tab = e.target.dataset.t; render(); } };
+document.querySelector('nav').onclick = e => { if (e.target.closest('[data-t]') && db) { tab = e.target.closest('[data-t]').dataset.t; render(); } };
 
 function mostrar(dentro) { $('#login').hidden = dentro; $('#app').hidden = !dentro; }
 function salir() { clave = ''; store.set(''); db = null; $('#clave').value = ''; mostrar(false); }
