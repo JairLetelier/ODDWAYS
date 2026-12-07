@@ -10,62 +10,26 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<style>
-:root{--r:#e10600;--s:#121214;--b:#26262b;--m:#8e8e99}
-*{box-sizing:border-box;margin:0}
-body{background:#08080a;color:#f4f4f5;font:15px/1.45 system-ui,-apple-system,sans-serif;padding-bottom:calc(92px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
-[hidden]{display:none!important}
-.full{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#2a0504,#000 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:28px;z-index:9}
-.full .l{width:min(58vw,230px)}.full .n{width:min(68vw,270px)}.full form{max-width:320px;margin-top:16px}
-header{position:sticky;top:0;z-index:5;background:#08080aee;backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--b)}
-header img{height:44px}header .n{height:15px}header button{margin-left:auto;background:none;color:var(--m);padding:6px 12px;font-size:.85rem}
-main,header{max-width:640px;margin:auto}main{padding:16px}
-h2{font-size:1.25rem}
-input,select,button{font:inherit;color:inherit;background:var(--s);border:1px solid var(--b);border-radius:12px;padding:12px 14px;min-width:0}
-input,select{width:100%;font-size:16px}input:focus,select:focus{outline:none;border-color:var(--r)}
-button{cursor:pointer;font-weight:500}button:active{transform:scale(.97)}
-button.r{background:var(--r);border-color:var(--r);font-weight:700}
-form{display:flex;flex-direction:column;gap:10px;width:100%}
-.card{background:var(--s);border:1px solid var(--b);border-radius:18px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
-.hero{background:linear-gradient(135deg,#e10600,#5c0200);border:0;padding:24px 20px;box-shadow:0 10px 30px #e1060033}
-.hero small{color:#ffd9d8}.hero .big{font-size:2.6rem}
-small,.m{color:var(--m);font-size:.82rem}
-.big{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin:2px 0}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g .card{margin:0}.g{margin-bottom:12px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--s);border-radius:14px;padding:4px;margin:12px 0}
-.tabs button{border:0;background:none;color:var(--m);padding:8px 2px;font-size:.88rem}.tabs button.r{background:#2b2b31;color:#fff}
-.wide{width:100%}
-.estado{display:inline-block;border-radius:99px;padding:3px 10px;font-size:.75rem;font-weight:700;margin:8px 0}
-.debe{background:#3a2a05;color:#ffc83d}.ok{background:#0b3019;color:#4ade80}.no{background:#26262b;color:var(--m)}
-.pagos{border-top:1px solid var(--b);margin-top:4px;padding-top:4px}
-.pagos button{background:none;border:0;color:var(--m);padding:4px 8px}
-.acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.acc button{padding:9px;font-size:.85rem;background:#1b1b1f}.acc button.r{background:var(--r)}
-.acc .x{background:none;color:#ff6b66}
-.item{border:1px solid var(--b);border-radius:16px;padding:10px;display:grid;grid-template-columns:1fr 1fr 70px;gap:8px}
-.item .w{grid-column:1/-1}.item button{background:none;border:0;color:var(--m);padding:4px;font-size:.85rem}
-.mas{color:#4ade80}.menos{color:#ff6b66}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0d0ff2;border-top:1px solid var(--b)}
-nav button{flex:1;max-width:200px;background:none;border:0;color:var(--m);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;font-size:.75rem}
-nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav .on{color:#ff3b35}
-#msg{position:fixed;left:16px;right:16px;bottom:100px;max-width:420px;margin:auto;background:#fff;color:#000;padding:12px;border-radius:12px;text-align:center;font-weight:600;z-index:10}
-</style>
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div class="full" id="splash"><img class="l" src="logo.svg" alt="Logo"><img class="n" src="nombre.svg" alt="Oddways"></div>
 
 <div class="full" id="login" hidden>
   <img class="l" src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways">
-  <form id="fl"><input type="password" id="clave" placeholder="Clave" required autocomplete="current-password"><button class="r">Entrar</button></form>
+  <form id="fl"><input type="password" id="clave" placeholder="Clave" required autocomplete="current-password"><button class="btn btn-primary btn-block">Entrar</button></form>
 </div>
 
 <div id="app" hidden>
-  <header><img src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways"><button id="salir">Salir</button></header>
+  <header><img src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways"><button id="salir" class="btn btn-ghost btn-sm">Salir</button></header>
   <main id="main"></main>
   <nav><button data-t="res"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Resumen</button><button data-t="ped"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Pedidos</button><button data-t="mov"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18M16 15h2"/></svg>Gastos y caja</button></nav>
 </div>
 <div id="msg" hidden></div>
+<div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <h3 id="mt"></h3><p id="mp"></p><input id="mi" inputmode="numeric" hidden>
+  <div class="dlg-b"><button id="mn" class="btn btn-ghost">Cancelar</button><button id="ms" class="btn btn-primary">Aceptar</button></div>
+</div></div>
 
 <script src="config.js"></script>
 <script>
@@ -78,6 +42,21 @@ const store = {
   set: v => { try { localStorage.setItem('clave', v); } catch {} }
 };
 let clave = store.get(), db, tab = 'res', filtro = 'pendiente', ocupado = false;
+
+function dialogo({ titulo, texto = '', campo = '', ok = 'Aceptar', peligro = false }) {
+  return new Promise(res => {
+    const m = $('#modal'), i = $('#mi'), s = $('#ms');
+    $('#mt').textContent = titulo; $('#mp').textContent = texto;
+    i.hidden = !campo; i.value = ''; i.placeholder = campo;
+    s.textContent = ok; s.className = 'btn ' + (peligro ? 'btn-alert' : 'btn-primary');
+    m.hidden = false; if (campo) i.focus();
+    const fin = v => { m.hidden = true; s.onclick = $('#mn').onclick = m.onclick = i.onkeydown = null; res(v); };
+    s.onclick = () => fin(campo ? i.value : true);
+    $('#mn').onclick = () => fin(null);
+    m.onclick = e => { if (e.target === m) fin(null); };
+    i.onkeydown = e => { if (e.key === 'Enter') s.click(); };
+  });
+}
 
 function aviso(t) { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(m.t); m.t = setTimeout(() => m.hidden = true, 3500); }
 
@@ -120,84 +99,121 @@ function vResumen() {
   $('#main').innerHTML = card('Total en caja', $$(cobrado + suma('aporte') - gastos - suma('retiro')), 'Debe cuadrar con tu cuenta', 'hero') +
     `<div class="g">${card('Invertido', $$(gastos), 'Suma de gastos')}${card('Ganancia', $$(cobrado - gastos), 'Cobrado menos gastos')}
     ${card('Por cobrar', $$(porCobrar), 'Saldos pendientes')}${card('Por entregar', entregar, 'Pedidos')}</div>
-    <button id="act" class="wide">Actualizar</button>`;
+    <button id="act" class="btn btn-soft btn-block">Actualizar</button>`;
   $('#act').onclick = () => hacer('leer');
 }
 
 function vPedidos() {
   const lista = db.pedidos.filter(p => p.estado === filtro).reverse();
-  $('#main').innerHTML = `<button class="r wide" data-a="nuevo">+ Nuevo pedido</button>
+  $('#main').innerHTML = `<button class="btn btn-primary btn-block" data-a="nuevo">+ Nuevo pedido</button>
   <div class="tabs">${[['pendiente', 'Pendientes'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados']]
-    .map(([v, t]) => `<button data-a="filtro" data-id="${v}" class="${filtro === v ? 'r' : ''}">${t}</button>`).join('')}</div>` +
+    .map(([v, t]) => `<button data-a="filtro" data-id="${v}" class="${filtro === v ? 'on' : ''}">${t}</button>`).join('')}</div>` +
   (lista.map(p => {
     const pg = pagado(p.id), falta = p.precio - pg, c = p.estado === 'cancelado', id = esc(p.id);
-    const b = (a, t, k = '') => `<button data-a="${a}" data-id="${id}" class="${k}">${t}</button>`;
+    const b = (a, t, k = 'btn-soft') => `<button data-a="${a}" data-id="${id}" class="btn btn-sm ${k}">${t}</button>`;
     return `<div class="card"><div class="row"><b>${esc(p.nombre)}</b><b>${$$(p.precio)}</b></div>
     ${p.lista.map(i => `<div>${esc(i.cant)} × talla ${esc(i.talla)}, ${esc(i.color)}${i.estampado ? ' · ' + esc(i.estampado) : ''}</div>`).join('')}
     <span class="estado ${c ? 'no' : falta ? 'debe' : 'ok'}">${c ? 'Cancelado, abono devuelto' : falta ? `Pagado ${$$(pg)} · Falta ${$$(falta)}` : 'Pagado completo'}</span> <small>${esc(p.fecha)}</small>
     <div class="pagos">
-    ${pagosDe(p.id).map(x => `<div class="row m"><small>${esc(x.fecha)} ${x.monto < 0 ? 'Devolución' : 'Pago'} ${$$(Number(x.monto))}</small>${c ? '' : `<button data-a="borrarPago" data-id="${esc(x.id)}" aria-label="Borrar pago">✕</button>`}</div>`).join('')}</div>
-    <div class="acc">${c ? '' : (falta ? b('abonar', 'Agregar abono') + b('completo', 'Pagado completo', 'r') : '') +
-      b('estado', p.estado === 'pendiente' ? 'Marcar entregado' : 'Volver a pendiente') + b('editar', 'Editar') + b('cancelar', 'Cancelar pedido')}
-      ${b('borrarPedido', 'Eliminar', 'x')}</div></div>`;
+    ${pagosDe(p.id).map(x => `<div class="row"><small>${esc(x.fecha)} ${x.monto < 0 ? 'Devolución' : 'Pago'} ${$$(Number(x.monto))}</small>${c ? '' : `<button class="x-pago" data-a="borrarPago" data-id="${esc(x.id)}" aria-label="Borrar pago">✕</button>`}</div>`).join('')}</div>
+    ${c ? '' : `<div class="acc">${falta ? b('abonar', 'Agregar abono') + b('completo', 'Pagado completo', 'btn-primary') : ''}
+      ${b('estado', p.estado === 'pendiente' ? 'Marcar entregado' : 'Volver a pendiente', 'btn-soft span2')}</div>`}
+    <div class="acc3">${c ? '' : b('editar', 'Editar', 'btn-ghost') + b('cancelar', 'Cancelar pedido', 'btn-ghost')}${b('borrarPedido', 'Eliminar', 'btn-danger')}</div></div>`;
   }).join('') || '<p class="m">No hay pedidos aquí.</p>');
 }
 
+const campo = (t, inner, ayuda = '') => `<label class="campo"><span>${t}</span>${inner}${ayuda ? `<em>${ayuda}</em>` : ''}</label>`;
+
 const itemHTML = (i = {}) => `<div class="item">
-  <input name="talla" placeholder="Talla" required value="${esc(i.talla)}">
-  <input name="color" placeholder="Color" required value="${esc(i.color)}">
-  <input name="cant" type="number" min="1" required value="${esc(i.cant || 1)}" aria-label="Cantidad">
-  <input class="w" name="estampado" placeholder="Estampado (opcional): polera de Sonic" value="${esc(i.estampado)}">
-  <button type="button" class="w" data-a="quitar">Quitar polera</button></div>`;
+  <div class="item-h"><b class="item-t"></b><button type="button" class="btn btn-ghost btn-sm" data-a="quitar">Quitar</button></div>
+  <div class="item-g">
+    ${campo('Talla', `<input name="talla" placeholder="Ej: M" required value="${esc(i.talla)}">`)}
+    ${campo('Color', `<input name="color" placeholder="Ej: Negro" required value="${esc(i.color)}">`)}
+    ${campo('Cant.', `<input name="cant" type="number" min="1" inputmode="numeric" required value="${esc(i.cant || 1)}">`)}
+  </div>
+  ${campo('Estampado (opcional)', `<input name="estampado" placeholder="Ej: Polera de Sonic" value="${esc(i.estampado)}">`)}
+</div>`;
 
 function formPedido(p) {
   const id = p ? p.id : uid();
-  $('#main').innerHTML = `<form id="f"><h2>${p ? 'Editar' : 'Nuevo'} pedido</h2>
-    <input name="nombre" placeholder="Nombre" required value="${esc(p?.nombre)}">
-    <div id="items" style="display:contents">${(p?.lista.length ? p.lista : [{}]).map(itemHTML).join('')}</div>
-    <button type="button" data-a="otra">+ Agregar otra polera</button>
-    <input name="precio" type="number" min="1" inputmode="numeric" placeholder="Precio total" required value="${esc(p?.precio)}">
-    ${p ? '' : '<input name="abono" type="number" min="0" inputmode="numeric" placeholder="Abono (opcional)">'}
-    <button class="r">Guardar</button><button type="button" data-a="volver">Volver</button></form>`;
+  $('#main').innerHTML = `<form id="f" class="form"><h2>${p ? 'Editar pedido' : 'Nuevo pedido'}</h2>
+    ${campo('Nombre del cliente', `<input name="nombre" placeholder="Ej: Gabriela" required value="${esc(p?.nombre)}">`)}
+    <h3 class="sec">Poleras del pedido</h3>
+    <div id="items" class="items">${(p?.lista.length ? p.lista : [{}]).map(itemHTML).join('')}</div>
+    <button type="button" class="btn btn-soft btn-block" data-a="otra">+ Agregar otra polera</button>
+    <h3 class="sec">Pago</h3>
+    ${campo('Precio total del pedido ($)', `<input name="precio" type="number" min="1" inputmode="numeric" placeholder="Ej: 18000" required value="${esc(p?.precio)}">`, 'Lo que paga el cliente por todo el pedido')}
+    ${p ? campo('Agregar abono ($, opcional)', '<input name="abono" type="number" min="0" inputmode="numeric" placeholder="Ej: 5000">', `Ya pagado: ${$$(pagado(p.id))} · Falta: ${$$(p.precio - pagado(p.id))}`)
+        : campo('Abono recibido ($, opcional)', '<input name="abono" type="number" min="0" inputmode="numeric" placeholder="Ej: 5000">', 'Si el cliente ya pagó algo, anótalo aquí')}
+    <button class="btn btn-primary btn-block">Guardar pedido</button>
+    <button type="button" class="btn btn-ghost btn-block" data-a="volver">Volver</button></form>`;
   $('#f').onsubmit = async e => {
     e.preventDefault();
     const f = e.target;
     const items = [...f.querySelectorAll('.item')].map(d => Object.fromEntries([...d.querySelectorAll('input')].map(i => [i.name, i.value.trim()])));
+    const abono = Number(f.elements.abono?.value || 0);
     filtro = p ? p.estado : 'pendiente';
-    await hacer('pedido', { id, nombre: f.elements.nombre.value, items, precio: f.elements.precio.value, abono: Number(f.elements.abono?.value || 0) });
+    const ok = await hacer('pedido', { id, nombre: f.elements.nombre.value, items, precio: f.elements.precio.value, abono: p ? 0 : abono });
+    if (ok && p && abono > 0) await hacer('pago', { id: uid(), pedidoId: id, monto: abono });
   };
 }
 
+const AYUDA = {
+  gasto: 'Compra de material: resta de la caja y suma a lo invertido',
+  aporte: 'Plata tuya que pones al negocio (ej: saldo inicial): suma a la caja, no es ganancia',
+  retiro: 'Plata que sacas para ti: resta de la caja, no cuenta como gasto'
+};
+const TIPO = { gasto: 'Gasto', aporte: 'Aporte', retiro: 'Retiro' };
+
 function vMovs(m) {
   const id = m ? m.id : uid();
-  $('#main').innerHTML = `<form id="f" class="card"><select name="tipo">
-    <option value="gasto">Gasto (material)</option><option value="aporte">Aporte (plata de tu bolsillo)</option><option value="retiro">Retiro (plata que sacas)</option></select>
-    <input name="detalle" placeholder="¿En qué fue? Ej: DTF, poleras" required value="${esc(m?.detalle)}">
-    <input name="monto" type="number" min="1" inputmode="numeric" placeholder="Total" required value="${esc(m?.monto)}">
-    <button class="r">${m ? 'Guardar cambios' : 'Agregar'}</button></form>` +
+  $('#main').innerHTML = `<form id="f" class="card form"><h2>${m ? 'Editar movimiento' : 'Nuevo movimiento'}</h2>
+    ${campo('Tipo', `<select name="tipo"><option value="gasto">Gasto (compra de material)</option><option value="aporte">Aporte (plata tuya que pones)</option><option value="retiro">Retiro (plata que sacas)</option></select>`, AYUDA.gasto)}
+    ${campo('¿En qué fue?', `<input name="detalle" placeholder="Ej: DTF, poleras, saldo inicial" required value="${esc(m?.detalle)}">`)}
+    ${campo('Monto ($)', `<input name="monto" type="number" min="1" inputmode="numeric" placeholder="Ej: 20000" required value="${esc(m?.monto)}">`)}
+    <button class="btn btn-primary btn-block">${m ? 'Guardar cambios' : 'Agregar'}</button>
+    ${m ? '<button type="button" class="btn btn-ghost btn-block" data-a="volver">Cancelar edición</button>' : ''}</form>` +
     db.movs.slice().reverse().map(x => `<div class="card"><div class="row"><b>${esc(x.detalle)}</b><b class="${x.tipo === 'aporte' ? 'mas' : 'menos'}">${x.tipo === 'aporte' ? '+' : '−'}${$$(Number(x.monto))}</b></div>
-    <small>${esc(x.fecha)} · ${esc(x.tipo)}</small><div class="acc"><button data-a="editarMov" data-id="${esc(x.id)}">Editar</button><button data-a="borrarMov" data-id="${esc(x.id)}">Eliminar</button></div></div>`).join('');
-  if (m) $('#f').elements.tipo.value = m.tipo;
-  $('#f').onsubmit = e => { e.preventDefault(); hacer('mov', { id, ...Object.fromEntries(new FormData(e.target)) }); };
+    <small>${esc(x.fecha)} · ${esc(TIPO[x.tipo] || x.tipo)}</small>
+    <div class="acc3"><button class="btn btn-sm btn-ghost" data-a="editarMov" data-id="${esc(x.id)}">Editar</button><button class="btn btn-sm btn-danger" data-a="borrarMov" data-id="${esc(x.id)}">Eliminar</button></div></div>`).join('');
+  const f = $('#f');
+  if (m) f.elements.tipo.value = m.tipo;
+  const ayuda = () => f.querySelector('.campo em').textContent = AYUDA[f.elements.tipo.value];
+  f.elements.tipo.onchange = ayuda; ayuda();
+  f.onsubmit = e => { e.preventDefault(); hacer('mov', { id, ...Object.fromEntries(new FormData(e.target)) }); };
 }
 
-$('#main').onclick = e => {
+$('#main').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, id = b.dataset.id, p = db.pedidos.find(x => x.id === id);
   if (a === 'nuevo') formPedido();
   else if (a === 'editar') formPedido(p);
   else if (a === 'volver') render();
   else if (a === 'otra') $('#items').insertAdjacentHTML('beforeend', itemHTML());
-  else if (a === 'quitar') { if (document.querySelectorAll('.item').length > 1) b.parentElement.remove(); }
+  else if (a === 'quitar') { if (document.querySelectorAll('.item').length > 1) b.closest('.item').remove(); }
   else if (a === 'filtro') { filtro = id; render(); }
-  else if (a === 'abonar') { const m = prompt('Monto del abono'); if (m) hacer('pago', { id: uid(), pedidoId: id, monto: m.replace(/[$.\s]/g, '') }); }
-  else if (a === 'completo') { const f = p.precio - pagado(id); if (confirm('¿Registrar pago de ' + $$(f) + '?')) hacer('pago', { id: uid(), pedidoId: id, monto: f }); }
+  else if (a === 'abonar') {
+    const m = await dialogo({ titulo: 'Agregar abono', texto: '¿Cuánto abonó el cliente?', campo: 'Monto en $', ok: 'Registrar' });
+    if (m) hacer('pago', { id: uid(), pedidoId: id, monto: String(m).replace(/\D/g, '') });
+  }
+  else if (a === 'completo') {
+    const f = p.precio - pagado(id);
+    if (await dialogo({ titulo: 'Pagado completo', texto: 'Se registrará un pago de ' + $$(f) + '.', ok: 'Registrar' })) hacer('pago', { id: uid(), pedidoId: id, monto: f });
+  }
   else if (a === 'estado') hacer('estado', { id, estado: p.estado === 'pendiente' ? 'entregado' : 'pendiente' });
-  else if (a === 'cancelar') { if (confirm('¿Cancelar el pedido? Se devolverá ' + $$(pagado(id)) + ' y se restará de la caja. No se puede deshacer.')) hacer('cancelar', { id }); }
-  else if (a === 'borrarPedido') { if (confirm('¿Eliminar el pedido y sus pagos? La caja cambiará. No se puede deshacer.')) hacer('borrarPedido', { id }); }
-  else if (a === 'borrarPago') { if (confirm('¿Borrar este pago?')) hacer('borrarPago', { id }); }
+  else if (a === 'cancelar') {
+    if (await dialogo({ titulo: '¿Cancelar el pedido?', texto: 'Se devolverá ' + $$(pagado(id)) + ' y se restará de la caja. No se puede deshacer.', ok: 'Sí, cancelar', peligro: true })) hacer('cancelar', { id });
+  }
+  else if (a === 'borrarPedido') {
+    if (await dialogo({ titulo: '¿Eliminar el pedido?', texto: 'Se borran el pedido y sus pagos. La caja cambiará. No se puede deshacer.', ok: 'Sí, eliminar', peligro: true })) hacer('borrarPedido', { id });
+  }
+  else if (a === 'borrarPago') {
+    if (await dialogo({ titulo: '¿Borrar este pago?', texto: 'La caja cambiará.', ok: 'Sí, borrar', peligro: true })) hacer('borrarPago', { id });
+  }
   else if (a === 'editarMov') { vMovs(db.movs.find(x => x.id === id)); scrollTo(0, 0); }
-  else if (a === 'borrarMov') { if (confirm('¿Eliminar este movimiento?')) hacer('borrarMov', { id }); }
+  else if (a === 'borrarMov') {
+    if (await dialogo({ titulo: '¿Eliminar este movimiento?', texto: 'La caja cambiará.', ok: 'Sí, eliminar', peligro: true })) hacer('borrarMov', { id });
+  }
 };
 document.querySelector('nav').onclick = e => { if (e.target.closest('[data-t]') && db) { tab = e.target.closest('[data-t]').dataset.t; render(); } };
 
