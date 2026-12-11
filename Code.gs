@@ -1,7 +1,7 @@
 // Oddways: servidor. Va en Extensiones > Apps Script de tu Google Sheets.
 // La clave se guarda en Configuración del proyecto > Propiedades del script: CLAVE
 const HOJAS = {
-  pedidos: ['id', 'fecha', 'nombre', 'items', 'precio', 'estado'],
+  pedidos: ['id', 'fecha', 'nombre', 'items', 'precio', 'estado', 'entrega'],
   pagos: ['id', 'fecha', 'pedidoId', 'monto'],
   movs: ['id', 'fecha', 'tipo', 'detalle', 'monto']
 };
@@ -12,8 +12,9 @@ function doPost(e) {
     const req = JSON.parse(e.postData.contents);
     lock.waitLock(20000);
     validarClave(req.clave);
+    migrar();
     if (req.accion !== 'leer') ejecutar(req.accion, req.datos || {});
-    return salida({ ok: true, datos: leerTodo() });
+    return salida({ ok: true, v: 2, datos: leerTodo() });
   } catch (err) {
     return salida({ ok: false, error: String(err.message || err) });
   } finally {
@@ -37,6 +38,16 @@ function validarClave(clave) {
   }
 }
 
+// Una sola vez: agrega la columna 'entrega' a la hoja de pedidos que ya existe.
+function migrar() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('MIG') === '2') return;
+  const h = hoja('pedidos'), n = HOJAS.pedidos.length;
+  if (h.getMaxColumns() < n) h.insertColumnsAfter(h.getMaxColumns(), n - h.getMaxColumns());
+  h.getRange(1, 1, 1, n).setValues([HOJAS.pedidos]);
+  props.setProperty('MIG', '2');
+}
+
 function hoja(n) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let h = ss.getSheetByName(n);
@@ -55,7 +66,7 @@ function leerTodo() {
 
 // El apóstrofo obliga a Sheets a guardar texto (evita fórmulas y fechas convertidas).
 function fila(n, o) {
-  return HOJAS[n].map(k => typeof o[k] === 'string' ? "'" + o[k] : o[k]);
+  return HOJAS[n].map(k => typeof o[k] === 'string' && o[k] ? "'" + o[k] : o[k]);
 }
 
 function indice(n, id) {
@@ -102,9 +113,11 @@ function ejecutar(accion, d) {
   if (accion === 'pedido') {
     const previo = leer('pedidos').find(x => x.id === d.id);
     if (previo && previo.estado === 'cancelado') throw new Error('El pedido está cancelado');
+    const entrega = String(d.entrega || '').trim();
+    if (entrega && !/^\d{4}-\d{2}-\d{2}$/.test(entrega)) throw new Error('Fecha de entrega no válida');
     const p = {
       id: texto(d.id, 'id'), fecha: previo ? previo.fecha : hoy, nombre: texto(d.nombre, 'nombre'),
-      items: JSON.stringify(d.items || []), precio: monto(d.precio), estado: previo ? previo.estado : 'pendiente'
+      items: JSON.stringify(d.items || []), precio: monto(d.precio), estado: previo ? previo.estado : 'pendiente', entrega: entrega
     };
     const abono = d.abono ? monto(d.abono) : 0;
     // En un pedido nuevo el abono usa un id fijo: un reintento no lo duplica.
