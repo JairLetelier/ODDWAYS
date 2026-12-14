@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="full" id="splash"><img class="l" src="logo.svg" alt="Logo"><img class="n" src="nombre.svg" alt="Oddways"></div>
@@ -21,9 +21,20 @@
 </div>
 
 <div id="app" hidden>
-  <header><img src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways"><button id="salir" class="btn btn-ghost btn-sm">Salir</button></header>
+  <div id="cont">
+  <header><button id="menu" class="icono" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><img src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways"></header>
   <main id="main"></main>
-  <nav><button data-t="res"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Resumen</button><button data-t="ped"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Pedidos</button><button data-t="mov"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18M16 15h2"/></svg>Gastos y caja</button></nav>
+  </div>
+  <div id="scrim" class="scrim"></div>
+  <aside id="drawer" class="drawer" aria-label="Menú" aria-hidden="true">
+    <div class="dr-h"><img src="logo.svg" alt=""><img class="n" src="nombre.svg" alt="Oddways"></div>
+    <div class="dr-l">
+      <button class="dr-item" data-t="res"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Resumen</button>
+      <button class="dr-item" data-t="ped"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Pedidos<em id="bg-ped" hidden></em></button>
+      <button class="dr-item" data-t="mov"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18M16 15h2"/></svg>Gastos y caja</button>
+    </div>
+    <button id="salir" class="btn btn-ghost btn-block">Salir</button>
+  </aside>
   <button id="fab" class="fab" aria-label="Agregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 <div id="msg" hidden></div>
@@ -164,8 +175,10 @@ function hoja(titulo, ops, sub = '') {
 
 function render() {
   guardarVista();
-  document.body.classList.remove('enForm');
-  document.querySelectorAll('nav button').forEach(b => b.className = b.dataset.t === tab ? 'on' : '');
+  document.body.classList.remove('enForm'); $('#main').classList.remove('angosto');
+  document.querySelectorAll('#drawer [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  const np = db.pedidos.filter(p => p.estado === 'pendiente').length;
+  $('#bg-ped').textContent = np; $('#bg-ped').hidden = !np;
   if (tab === 'res') (vista === 'deben' ? vDeben : vResumen)();
   else ({ ped: vPedidos, mov: vMovs })[tab]();
 }
@@ -182,18 +195,21 @@ function eventos() {
    .sort((a, b) => (a.f > b.f) - (a.f < b.f) || (a.k > b.k) - (a.k < b.k) || a.i - b.i);
 }
 
-let pts = [], xs = [], ys = [];
+const mw = () => Math.max(300, ($('#main').clientWidth || 390) - 32);
+const anchoCaja = () => Math.min(920, mw() - 32);
+const anchoVentas = () => Math.min(920, (matchMedia('(min-width: 900px)').matches ? (mw() - 12) / 2 : mw()) - 32);
+let pts = [], xs = [], ys = [], gW = 340;
 function graficoCaja() {
   const ev = eventos();
-  if (!ev.length) return '<div class="card grafico"><b>Cómo va la caja</b><p class="m">Aún no hay movimientos.</p></div>';
+  if (!ev.length) return '<div class="card grafico gcaja"><b>Cómo va la caja</b><p class="m">Aún no hay movimientos.</p></div>';
   let s = 0;
   pts = [{ f: ev[0].f, t: 'Inicio', d: 0, s: 0 }, ...ev.map(e => ({ f: e.f, t: e.lbl, d: e.d, s: (s += e.d) }))];
-  const W = 340, H = 180, L = 10, R = 10, T = 20, B = 30;
+  const W = gW = Math.floor(anchoCaja()), H = W > 520 ? 240 : 180, L = 10, R = 10, T = 20, B = 30;
   const lo = Math.min(...pts.map(p => p.s)), hi = Math.max(...pts.map(p => p.s)), sp = hi - lo || 1;
   const X = i => L + i * (W - L - R) / (pts.length - 1), Y = v => T + (1 - (v - lo) / sp) * (H - T - B);
   xs = pts.map((_, i) => X(i)); ys = pts.map(p => Y(p.s));
   const l = pts.map((_, i) => (i ? 'L' : 'M') + xs[i].toFixed(1) + ' ' + ys[i].toFixed(1)).join('');
-  return `<div class="card grafico"><b>Cómo va la caja</b>
+  return `<div class="card grafico gcaja"><b>Cómo va la caja</b>
    <div class="gi" id="gi"></div>
    <svg id="gc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico del total en caja">
     <defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e10600" stop-opacity=".35"/><stop offset="1" stop-color="#e10600" stop-opacity="0"/></linearGradient></defs>
@@ -213,7 +229,7 @@ function activarCaja() {
     $('#gi').innerHTML = `<b>${$$(p.s)}</b><small>${esc(p.f)} · ${esc(p.t)}${p.d ? ' · ' + (p.d > 0 ? '+' : '−') + $$(Math.abs(p.d)) : ''}</small>`;
   };
   const mover = e => {
-    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 340;
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * gW;
     let j = 0; xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(xs[j] - x)) j = i; });
     ver(j);
   };
@@ -226,10 +242,10 @@ function graficoVentas() {
   const por = {};
   db.pagos.forEach(p => { const k = lunes(p.fecha); por[k] = (por[k] || 0) + Number(p.monto); });
   const ks = Object.keys(por).map(Number);
-  if (!ks.length) return '<div class="card grafico"><b>Ventas por semana</b><p class="m">Aún no hay pagos.</p></div>';
+  if (!ks.length) return '<div class="card grafico gventas"><b>Ventas por semana</b><p class="m">Aún no hay pagos.</p></div>';
   const fin = Math.max(lunes(new Date().toLocaleDateString('sv-SE')), ...ks), ini = Math.max(Math.min(...ks), fin - 7 * 7 * D);
   const sem = []; for (let t = ini; t <= fin; t += 7 * D) sem.push({ t, v: por[t] || 0 });
-  const W = 340, H = 170, T = 26, B = 26, n = sem.length, w = (W - 20) / n, bw = Math.min(w * .6, 40), mx = Math.max(...sem.map(s => s.v), 1);
+  const W = Math.floor(anchoVentas()), H = 170, T = 26, B = 26, n = sem.length, w = (W - 20) / n, bw = Math.min(w * .6, W > 520 ? 56 : 40), mx = Math.max(...sem.map(s => s.v), 1);
   const k = v => Math.abs(v) >= 1000 ? '$' + (Math.round(v / 100) / 10).toLocaleString('es-CL') + 'k' : $$(v);
   const barras = sem.map((s, i) => {
     const h = Math.max(s.v, 0) / mx * (H - T - B), x = 10 + i * w + (w - bw) / 2, y = H - B - h, d = new Date(s.t).toISOString();
@@ -237,7 +253,7 @@ function graficoVentas() {
       <text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle">${k(s.v)}</text>
       <text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${d.slice(8, 10)}/${d.slice(5, 7)}</text>`;
   }).join('');
-  return `<div class="card grafico"><b>Ventas por semana</b><small class="sub">Lo cobrado cada semana (desde el lunes). La barra clara es esta semana.</small>
+  return `<div class="card grafico gventas"><b>Ventas por semana</b><small class="sub">Lo cobrado cada semana (desde el lunes). La barra clara es esta semana.</small>
    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ventas por semana">${barras}</svg></div>`;
 }
 
@@ -274,14 +290,14 @@ function vResumen() {
   let cmp = c > 0 ? nomPrev + ': sin ventas para comparar' : 'Aún no hay ventas este mes';
   if (cp > 0) { const pc = Math.round((c - cp) / cp * 100); cmp = `<b class="${pc >= 0 ? 'mas' : 'menos'}">${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)}%</b> vs ${nomPrev} (${$$(cp)} cobrado)`; }
   $('#main').innerHTML = `<div class="pg"><h1>Resumen</h1><p>${new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</p></div>
-    <div class="card hero"><small>Total en caja</small><div class="big">${$$(cobrado + suma('aporte') - gastos - equipos - suma('retiro'))}</div><small>Debe cuadrar con tu cuenta</small></div>
+    <div class="res"><div class="card hero"><small>Total en caja</small><div class="big">${$$(cobrado + suma('aporte') - gastos - equipos - suma('retiro'))}</div><small>Debe cuadrar con tu cuenta</small></div>
     <div class="g">${stat('bag', 'Invertido', $$(gastos + equipos), equipos ? 'Gastos + equipos' : 'Suma de gastos')}${stat('up', 'Ganancia', $$(cobrado - gastos), equipos ? 'Cobrado menos gastos (sin equipos)' : 'Cobrado menos gastos')}
     ${stat('clock', 'Por cobrar', $$(porCobrar), 'Ver quién me debe', 'deben')}${stat('box', 'Por entregar', entregar, 'Ver pedidos', 'irPed')}</div>
-    <div class="card"><div class="row"><b>Este mes</b><span class="pill">${MESES[Number(mm) - 1]}</span></div>
+    <div class="card mes"><div class="row"><b>Este mes</b><span class="pill">${MESES[Number(mm) - 1]}</span></div>
       <div class="mes-g"><div><small>Cobrado</small><span class="mv">${$$(c)}</span></div><div><small>Gastos</small><span class="mv">${$$(g)}</span></div><div><small>Ganancia</small><span class="mv ${c - g >= 0 ? 'mas' : 'menos'}">${$$(c - g)}</span></div></div>
       <div class="cmp">${cmp}</div></div>
-    ${graficoCaja()}${graficoVentas()}
-    <button id="act" class="btn btn-soft btn-block">Actualizar</button>`;
+    ${graficoCaja()}${graficoVentas()}</div>
+    <button id="act" class="btn btn-soft btn-block" style="margin-top:12px">Actualizar</button>`;
   $('#act').onclick = () => hacer('leer');
   activarCaja();
 }
@@ -291,12 +307,12 @@ function vDeben() {
   const total = l.reduce((s, p) => s + p.precio - pagado(p.id), 0);
   $('#main').innerHTML = `<div class="pg"><button class="btn btn-ghost btn-sm" data-a="volver">‹ Resumen</button><h1>Quién me debe</h1><p>${l.length} ${l.length === 1 ? 'pedido con saldo pendiente' : 'pedidos con saldo pendiente'}</p></div>
     <div class="card hero chico"><small>Total por cobrar</small><div class="big">${$$(total)}</div></div>` +
-    (l.map(p => {
+    '<div class="rej">' + (l.map(p => {
       const pg = pagado(p.id), falta = p.precio - pg;
       return `<div class="card"><div class="ph"><div><b class="pn">${esc(p.nombre)}</b><small>${esc(p.fecha)} · pedido de ${$$(p.precio)}</small></div><b class="pp deuda">${$$(falta)}</b></div>
       <div class="pst"><span class="pill debe">Pagado ${$$(pg)}</span>${pillEntrega(p)}${p.estado === 'entregado' ? '<span class="pill ok">Entregado</span>' : ''}</div>
       <div class="acc">${bt('abonar', p.id, 'Agregar abono')}${bt('completo', p.id, 'Pagado completo', 'btn-primary')}</div></div>`;
-    }).join('') || '<div class="vacio">Nadie te debe plata. 🎉</div>');
+    }).join('') || '<div class="vacio">Nadie te debe plata. 🎉</div>') + '</div>';
 }
 
 /* ---------- Pedidos ---------- */
@@ -366,7 +382,7 @@ const itemHTML = (i = {}) => `<div class="item">
 
 function formPedido(p) {
   const id = p ? p.id : uid();
-  document.body.classList.add('enForm'); scrollTo(0, 0);
+  document.body.classList.add('enForm'); $('#main').classList.add('angosto'); scrollTo(0, 0);
   $('#main').innerHTML = `<div class="pg"><button class="btn btn-ghost btn-sm" data-a="volver">‹ Volver</button><h1>${p ? 'Editar pedido' : 'Nuevo pedido'}</h1></div>
     <form id="f" class="form">
     <h3 class="sec" style="border:0;padding:0;margin:0">Cliente</h3>
@@ -440,7 +456,7 @@ function vMovs() {
     <div class="mesnav"><button data-a="mesPrev" aria-label="Mes anterior">‹</button><b>${MESES[m - 1]} ${y}</b><button data-a="mesNext" aria-label="Mes siguiente">›</button></div>
     <div class="card"><div class="mes-g" style="margin:0"><div><small>Entradas</small><span class="mv mas">${$$(ent)}</span></div><div><small>Salidas</small><span class="mv menos">${$$(sal)}</span></div><div><small>Neto</small><span class="mv ${ent - sal >= 0 ? 'mas' : 'menos'}">${$$(ent - sal)}</span></div></div></div>
     <div class="tabs">${[['todo', 'Todo'], ['entra', 'Entradas'], ['sale', 'Salidas']].map(([v, t]) => `<button data-a="filtroMov" data-id="${v}" class="${fm === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-    ${html || '<div class="vacio">No hay movimientos este mes.<br>Toca + para agregar.</div>'}`;
+    <div class="hist">${html || '<div class="vacio">No hay movimientos este mes.<br>Toca + para agregar.</div>'}</div>`;
 }
 
 function movForm(m, tipo = 'gasto') {
@@ -520,10 +536,23 @@ async function ejecutar(a, id, el) {
   }
 }
 $('#main').onclick = e => { const b = e.target.closest('[data-a]'); if (b) ejecutar(b.dataset.a, b.dataset.id, b); };
-document.querySelector('nav').onclick = e => { const t = e.target.closest('[data-t]'); if (t && db) { tab = t.dataset.t; vista = ''; render(); scrollTo(0, 0); } };
+const ancho = () => matchMedia('(min-width: 1024px)').matches;
+function menu(abrir) {
+  $('#drawer').classList.toggle('abierto', abrir); $('#scrim').classList.toggle('on', abrir);
+  $('#drawer').setAttribute('aria-hidden', !abrir); $('#menu').setAttribute('aria-expanded', abrir);
+  document.body.style.overflow = abrir ? 'hidden' : '';
+}
+function lado(v) { document.body.classList.toggle('lado', v); try { localStorage.setItem('lado', v ? '1' : '0'); } catch {} }
+function redibuja() { if (db && tab === 'res' && !vista && !document.body.classList.contains('enForm')) vResumen(); }
+try { document.body.classList.toggle('lado', localStorage.getItem('lado') !== '0'); } catch { document.body.classList.add('lado'); }
+$('#menu').onclick = () => { if (ancho()) { lado(!document.body.classList.contains('lado')); setTimeout(redibuja, 260); } else menu(true); };
+$('#scrim').onclick = () => menu(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+$('#drawer').onclick = e => { const t = e.target.closest('[data-t]'); if (t && db) { tab = t.dataset.t; vista = ''; if (!ancho()) menu(false); render(); scrollTo(0, 0); } };
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (ancho()) menu(false); redibuja(); }, 200); });
 
 function mostrar(dentro) { $('#login').hidden = dentro; $('#app').hidden = !dentro; }
-function salir() { clave = ''; store.set(''); db = null; yInicial = 0; $('#clave').value = ''; mostrar(false); }
+function salir() { menu(false); clave = ''; store.set(''); db = null; yInicial = 0; $('#clave').value = ''; mostrar(false); }
 async function entrar() { if (await api('leer')) { store.set(clave); mostrar(true); render(); if (yInicial) { scrollTo(0, yInicial); yInicial = 0; } } else mostrar(false); }
 $('#salir').onclick = salir;
 $('#fl').onsubmit = e => { e.preventDefault(); clave = $('#clave').value; entrar(); };
