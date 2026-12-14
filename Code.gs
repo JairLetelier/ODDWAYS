@@ -1,7 +1,7 @@
 // Oddways: servidor. Va en Extensiones > Apps Script de tu Google Sheets.
 // La clave se guarda en Configuración del proyecto > Propiedades del script: CLAVE
 const HOJAS = {
-  pedidos: ['id', 'fecha', 'nombre', 'items', 'precio', 'estado', 'entrega'],
+  pedidos: ['id', 'fecha', 'nombre', 'items', 'precio', 'estado', 'entrega', 'telefono'],
   pagos: ['id', 'fecha', 'pedidoId', 'monto'],
   movs: ['id', 'fecha', 'tipo', 'detalle', 'monto']
 };
@@ -14,7 +14,7 @@ function doPost(e) {
     validarClave(req.clave);
     migrar();
     if (req.accion !== 'leer') ejecutar(req.accion, req.datos || {});
-    return salida({ ok: true, v: 2, datos: leerTodo() });
+    return salida({ ok: true, v: 3, datos: leerTodo() });
   } catch (err) {
     return salida({ ok: false, error: String(err.message || err) });
   } finally {
@@ -38,14 +38,14 @@ function validarClave(clave) {
   }
 }
 
-// Una sola vez: agrega la columna 'entrega' a la hoja de pedidos que ya existe.
+// Una sola vez: agrega las columnas nuevas ('entrega', 'telefono') a la hoja de pedidos que ya existe.
 function migrar() {
   const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('MIG') === '2') return;
+  if (props.getProperty('MIG') === '3') return;
   const h = hoja('pedidos'), n = HOJAS.pedidos.length;
   if (h.getMaxColumns() < n) h.insertColumnsAfter(h.getMaxColumns(), n - h.getMaxColumns());
   h.getRange(1, 1, 1, n).setValues([HOJAS.pedidos]);
-  props.setProperty('MIG', '2');
+  props.setProperty('MIG', '3');
 }
 
 function hoja(n) {
@@ -92,6 +92,13 @@ function monto(x) {
   return n;
 }
 
+function telefono(x) {
+  let d = String(x || '').replace(/\D/g, '');
+  if (d.length > 9 && d.slice(0, 2) === '56') d = d.slice(2);
+  if (d && d.length !== 9) throw new Error('El WhatsApp debe tener 9 dígitos');
+  return d;
+}
+
 function texto(x, nombre) {
   const t = String(x || '').trim();
   if (!t) throw new Error('Falta: ' + nombre);
@@ -117,7 +124,7 @@ function ejecutar(accion, d) {
     if (entrega && !/^\d{4}-\d{2}-\d{2}$/.test(entrega)) throw new Error('Fecha de entrega no válida');
     const p = {
       id: texto(d.id, 'id'), fecha: previo ? previo.fecha : hoy, nombre: texto(d.nombre, 'nombre'),
-      items: JSON.stringify(d.items || []), precio: monto(d.precio), estado: previo ? previo.estado : 'pendiente', entrega: entrega
+      items: JSON.stringify(d.items || []), precio: monto(d.precio), estado: previo ? previo.estado : 'pendiente', entrega: entrega, telefono: telefono(d.telefono)
     };
     const abono = d.abono ? monto(d.abono) : 0;
     // En un pedido nuevo el abono usa un id fijo: un reintento no lo duplica.
@@ -153,7 +160,7 @@ function ejecutar(accion, d) {
     leer('pagos').filter(x => x.pedidoId === d.id).forEach(x => borrar('pagos', x.id));
     borrar('pedidos', d.id);
   } else if (accion === 'mov') {
-    if (['gasto', 'aporte', 'retiro'].indexOf(d.tipo) < 0) throw new Error('Tipo no válido');
+    if (['gasto', 'equipo', 'aporte', 'retiro'].indexOf(d.tipo) < 0) throw new Error('Tipo no válido');
     const previo = leer('movs').find(x => x.id === d.id);
     guardar('movs', { id: texto(d.id, 'id'), fecha: previo ? previo.fecha : hoy, tipo: d.tipo, detalle: texto(d.detalle, 'detalle'), monto: monto(d.monto) });
   } else if (accion === 'borrarMov') {
