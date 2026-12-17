@@ -235,3 +235,17 @@ button.mov:active{background:var(--s2)}
   body.lado header img{display:none}
   body.lado .barra-form{left:var(--lado)}
 }
+
+/* Notas */
+.nota-add{display:flex;gap:8px;margin-bottom:6px}
+.nota-add input{flex:1}
+.nota-add .btn{flex:none}
+.nota-r{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:10px 8px 10px 12px;background:var(--s1);border:1px solid var(--line);border-radius:14px}
+.rej .nota-r{margin-bottom:0}
+.nt{flex:1;min-width:0;overflow-wrap:anywhere}
+.chk{display:grid;place-items:center;flex:none;width:40px;height:40px;margin:-6px 0 -6px -8px}
+.chk i{display:grid;place-items:center;width:24px;height:24px;border:2px solid var(--line2);border-radius:50%;transition:background .15s,border-color .15s}
+.chk svg{width:14px;height:14px;fill:none;stroke:#04210f;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.hecha .chk i{background:var(--ok);border-color:var(--ok)}
+.hecha .chk svg{opacity:1}
+.hecha .nt{color:var(--mut);text-decoration:line-through}

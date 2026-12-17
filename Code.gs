@@ -3,7 +3,8 @@
 const HOJAS = {
   pedidos: ['id', 'fecha', 'nombre', 'items', 'precio', 'estado', 'entrega', 'telefono'],
   pagos: ['id', 'fecha', 'pedidoId', 'monto'],
-  movs: ['id', 'fecha', 'tipo', 'detalle', 'monto']
+  movs: ['id', 'fecha', 'tipo', 'detalle', 'monto'],
+  notas: ['id', 'fecha', 'texto', 'hecho']
 };
 
 function doPost(e) {
@@ -14,7 +15,7 @@ function doPost(e) {
     validarClave(req.clave);
     migrar();
     if (req.accion !== 'leer') ejecutar(req.accion, req.datos || {});
-    return salida({ ok: true, v: 3, datos: leerTodo() });
+    return salida({ ok: true, v: 4, datos: leerTodo() });
   } catch (err) {
     return salida({ ok: false, error: String(err.message || err) });
   } finally {
@@ -61,7 +62,7 @@ function leer(n) {
 }
 
 function leerTodo() {
-  return { pedidos: leer('pedidos'), pagos: leer('pagos'), movs: leer('movs') };
+  return { pedidos: leer('pedidos'), pagos: leer('pagos'), movs: leer('movs'), notas: leer('notas') };
 }
 
 // El apóstrofo obliga a Sheets a guardar texto (evita fórmulas y fechas convertidas).
@@ -163,6 +164,18 @@ function ejecutar(accion, d) {
     if (['gasto', 'equipo', 'aporte', 'retiro'].indexOf(d.tipo) < 0) throw new Error('Tipo no válido');
     const previo = leer('movs').find(x => x.id === d.id);
     guardar('movs', { id: texto(d.id, 'id'), fecha: previo ? previo.fecha : hoy, tipo: d.tipo, detalle: texto(d.detalle, 'detalle'), monto: monto(d.monto) });
+  } else if (accion === 'nota') {
+    const previo = leer('notas').find(x => x.id === d.id);
+    guardar('notas', { id: texto(d.id, 'id'), fecha: previo ? previo.fecha : hoy, texto: texto(d.texto, 'nota').slice(0, 300), hecho: previo ? Number(previo.hecho) : 0 });
+  } else if (accion === 'notaHecho') {
+    const n = leer('notas').find(x => x.id === d.id);
+    if (!n) throw new Error('La nota ya no existe');
+    n.hecho = d.hecho ? 1 : 0;
+    guardar('notas', n);
+  } else if (accion === 'borrarNota') {
+    borrar('notas', d.id);
+  } else if (accion === 'borrarHechas') {
+    leer('notas').filter(x => Number(x.hecho) === 1).forEach(x => borrar('notas', x.id));
   } else if (accion === 'borrarMov') {
     borrar('movs', d.id);
   } else {

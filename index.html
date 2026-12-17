@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="full" id="splash"><img class="l" src="logo.svg" alt="Logo"><img class="n" src="nombre.svg" alt="Oddways"></div>
@@ -32,6 +32,7 @@
       <button class="dr-item" data-t="res"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Resumen</button>
       <button class="dr-item" data-t="ped"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Pedidos<em id="bg-ped" hidden></em></button>
       <button class="dr-item" data-t="mov"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18M16 15h2"/></svg>Gastos y caja</button>
+      <button class="dr-item" data-t="not"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4"/></svg>Notas<em id="bg-not" hidden></em></button>
     </div>
     <button id="salir" class="btn btn-ghost btn-block">Salir</button>
   </aside>
@@ -74,7 +75,7 @@ function guardarVista() { if (db) try { localStorage.setItem('vista', JSON.strin
 function cargarVista() {
   try {
     const v = JSON.parse(localStorage.getItem('vista') || '{}');
-    if (['res', 'ped', 'mov'].includes(v.tab)) tab = v.tab;
+    if (['res', 'ped', 'mov', 'not'].includes(v.tab)) tab = v.tab;
     vista = v.vista === 'deben' ? 'deben' : '';
     if (['pendiente', 'entregado', 'cancelado'].includes(v.filtro)) filtro = v.filtro;
     yInicial = Number(v.y) || 0;
@@ -84,11 +85,11 @@ cargarVista();
 addEventListener('pagehide', guardarVista);
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardarVista(); });
 
-function dialogo({ titulo, texto = '', campo = '', ok = 'Aceptar', peligro = false, dinero = false }) {
+function dialogo({ titulo, texto = '', campo = '', ok = 'Aceptar', peligro = false, dinero = false, modo = 'tel', valor = '' }) {
   return new Promise(res => {
     const m = $('#modal'), i = $('#mi'), s = $('#ms');
     $('#mt').textContent = titulo; $('#mp').textContent = texto;
-    i.hidden = !campo; i.value = ''; i.placeholder = campo; i.classList.toggle('dinero', dinero); i.inputMode = dinero ? 'numeric' : 'tel';
+    i.hidden = !campo; i.value = valor; i.placeholder = campo; i.classList.toggle('dinero', dinero); i.inputMode = dinero ? 'numeric' : modo; i.maxLength = 300;
     s.textContent = ok; s.className = 'btn ' + (peligro ? 'btn-alert' : 'btn-primary');
     m.hidden = false; if (campo) i.focus();
     const fin = v => { m.hidden = true; s.onclick = $('#mn').onclick = m.onclick = i.onkeydown = null; res(v); };
@@ -111,7 +112,7 @@ async function api(accion, datos) {
     const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ clave, accion, datos }) });
     const j = await r.json();
     if (!j.ok) { if (j.error === 'Clave incorrecta') salir(); throw new Error(j.error); }
-    db = j.datos; ver = Number(j.v) || 1;
+    db = j.datos; db.notas = db.notas || []; ver = Number(j.v) || 1;
     db.pedidos.forEach(p => { try { p.lista = JSON.parse(p.items); } catch { p.lista = []; } });
     $('#msg').hidden = true;
     return true;
@@ -136,6 +137,8 @@ const ICO = {
   bag: 'M6 7h12l1 13H5zM9 7a3 3 0 0 1 6 0',
   up: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  note: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
+  check: 'M5 12l5 5 9-10',
   box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
   shirt: 'M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z',
   search: 'M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',
@@ -179,8 +182,10 @@ function render() {
   document.querySelectorAll('#drawer [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   const np = db.pedidos.filter(p => p.estado === 'pendiente').length;
   $('#bg-ped').textContent = np; $('#bg-ped').hidden = !np;
+  const nn = (db.notas || []).filter(n => !Number(n.hecho)).length;
+  $('#bg-not').textContent = nn; $('#bg-not').hidden = !nn;
   if (tab === 'res') (vista === 'deben' ? vDeben : vResumen)();
-  else ({ ped: vPedidos, mov: vMovs })[tab]();
+  else ({ ped: vPedidos, mov: vMovs, not: vNotas })[tab]();
 }
 
 const idTs = id => { const m = /^(?:a_)?x([0-9a-z]{8})/.exec(String(id)); return m ? parseInt(m[1], 36) : 0; };
@@ -437,6 +442,19 @@ async function avisarWA(p) {
   window.open('https://wa.me/56' + t + '?text=' + encodeURIComponent(msg), '_blank');
 }
 
+/* ---------- Notas ---------- */
+function vNotas() {
+  const l = db.notas || [], pend = l.filter(n => !Number(n.hecho)), hechas = l.filter(n => Number(n.hecho));
+  const fila = n => `<div class="nota-r ${Number(n.hecho) ? 'hecha' : ''}"><button class="chk" data-a="notaHecho" data-id="${esc(n.id)}" aria-label="${Number(n.hecho) ? 'Desmarcar' : 'Marcar como hecha'}"><i>${svg(ICO.check)}</i></button><span class="nt">${esc(n.texto)}</span><button class="x-pago" data-a="notaMenu" data-id="${esc(n.id)}" aria-label="Opciones">⋯</button></div>`;
+  $('#main').innerHTML = `<div class="pg"><h1>Notas</h1><p>Cosas por comprar o recordar</p></div>` + (ver < 4 ? '<div class="vacio">Para usar las notas hay que actualizar Code.gs (pasos en LEEME).</div>' : `
+    <form id="fn" class="nota-add"><input id="nt" name="texto" maxlength="300" placeholder="Ej: Comprar polerones negros talla M" required autocomplete="off"><button class="btn btn-primary">Agregar</button></form>
+    <div class="grp"><span>Por hacer</span><small>${pend.length}</small></div>
+    <div class="rej">${pend.map(fila).join('') || '<div class="vacio">No tienes notas pendientes.</div>'}</div>
+    ${hechas.length ? `<div class="grp"><span>Hechas</span><small>${hechas.length}</small></div><div class="rej">${hechas.map(fila).join('')}</div><button class="btn btn-ghost btn-block" style="margin-top:14px" data-a="borrarHechas">Borrar las hechas</button>` : ''}`);
+  const f = $('#fn');
+  if (f) f.onsubmit = async e => { e.preventDefault(); const t = f.elements.texto.value.trim(); if (t && await hacer('nota', { id: uid(), texto: t })) $('#nt')?.focus(); };
+}
+
 /* ---------- Gastos y caja ---------- */
 function movHTML(e) {
   const entra = e.d > 0;
@@ -483,9 +501,10 @@ $('#fab').onclick = async () => {
     { k: 'gasto', t: 'Gasto', d: 'Material, DTF, ropa para vender…', i: ICO.bag },
     ...(ver >= 3 ? [{ k: 'equipo', t: 'Equipo', d: 'Impresora 3D, máquinas (no baja tu ganancia)', i: ICO.box }] : []),
     { k: 'aporte', t: 'Aporte', d: 'Plata tuya que pones al negocio', i: ICO.in },
-    { k: 'retiro', t: 'Retiro', d: 'Plata que sacas para ti', i: ICO.out }
+    { k: 'retiro', t: 'Retiro', d: 'Plata que sacas para ti', i: ICO.out },
+    ...(ver >= 4 ? [{ k: 'nota', t: 'Nota', d: 'Algo por comprar o recordar', i: ICO.note }] : [])
   ]);
-  if (k === 'pedido') formPedido(); else if (k) { mes = hoy().slice(0, 7); movForm(null, k); }
+  if (k === 'pedido') formPedido(); else if (k === 'nota') { tab = 'not'; vista = ''; render(); scrollTo(0, 0); setTimeout(() => $('#nt')?.focus(), 80); } else if (k) { mes = hoy().slice(0, 7); movForm(null, k); }
 };
 
 async function ejecutar(a, id, el) {
@@ -530,6 +549,18 @@ async function ejecutar(a, id, el) {
     const m = db.movs.find(x => x.id === id);
     const k = await hoja(esc(m.detalle), [{ k: 'editarMov', t: 'Editar', i: ICO.edit }, { k: 'borrarMov', t: 'Eliminar', i: ICO.trash, peligro: true }]);
     if (k === 'editarMov') movForm(m); else if (k === 'borrarMov') ejecutar('borrarMov', id);
+  }
+  else if (a === 'notaHecho') { const n = db.notas.find(x => x.id === id); if (n) hacer('notaHecho', { id, hecho: Number(n.hecho) ? 0 : 1 }); }
+  else if (a === 'notaMenu') {
+    const n = db.notas.find(x => x.id === id); if (!n) return;
+    const k = await hoja(esc(n.texto.length > 50 ? n.texto.slice(0, 50) + '…' : n.texto), [{ k: 'editarNota', t: 'Editar', i: ICO.edit }, { k: 'borrarNota', t: 'Eliminar', i: ICO.trash, peligro: true }]);
+    if (k === 'editarNota') {
+      const t = await dialogo({ titulo: 'Editar nota', campo: 'Nota', valor: n.texto, modo: 'text', ok: 'Guardar' });
+      if (t && t.trim()) hacer('nota', { id, texto: t.trim() });
+    } else if (k === 'borrarNota') hacer('borrarNota', { id });
+  }
+  else if (a === 'borrarHechas') {
+    if (await dialogo({ titulo: '¿Borrar las notas hechas?', texto: 'Se eliminan todas las que marcaste como hechas.', ok: 'Sí, borrar', peligro: true })) hacer('borrarHechas', {});
   }
   else if (a === 'borrarMov') {
     if (await dialogo({ titulo: '¿Eliminar este movimiento?', texto: 'La caja cambiará.', ok: 'Sí, eliminar', peligro: true })) hacer('borrarMov', { id });
