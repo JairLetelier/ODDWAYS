@@ -249,3 +249,36 @@ button.mov:active{background:var(--s2)}
 .hecha .chk i{background:var(--ok);border-color:var(--ok)}
 .hecha .chk svg{opacity:1}
 .hecha .nt{color:var(--mut);text-decoration:line-through}
+
+/* Paso 1: orden y nombres cortos */
+.campo>span .op{margin-left:6px;font-size:.72rem;font-weight:500;color:var(--mut)}
+.hero-l{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff1f;font-size:.82rem;color:#ffc4c1}
+.hero-l b{margin-left:4px;color:#fff;font-weight:700}
+.g.g2{grid-template-columns:1fr 1fr}
+.tabs.t4{grid-template-columns:repeat(4,1fr)}
+.tabs.t4 button{font-size:.78rem;padding:11px 0}
+.sub30{display:block;margin-top:10px;color:var(--mut)}
+
+/* Paso 2: stock */
+.tabs.t2{grid-template-columns:1fr 1fr}
+.pista{min-height:1em;font-size:.78rem;color:var(--mut)}
+.pista.ok{color:#4ade80}.pista.bad{color:#ff6b64}
+.lin.falta b{color:#ff6b64}
+.stk{margin-bottom:12px}
+.stk .row{margin-bottom:8px}
+.stk .row small{display:block;color:var(--mut)}
+.st-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.st-r .tl{width:46px;font-size:1rem}
+.qt{display:flex;align-items:center;gap:6px}
+.qt button{width:42px;height:42px;border-radius:12px;background:var(--s2);border:1px solid var(--line);color:#fff;font-size:1.3rem}
+.qt button:disabled{opacity:.35}
+.qt .qn{width:56px;font-size:1.15rem;font-weight:700;background:var(--s3)}
+.st-r.cero .qn{color:#ff6b64}
+.rs{margin-left:auto;padding:6px 10px;border-radius:10px;font-size:.78rem;color:var(--mut);background:var(--s2)}
+.rs.bad{color:#ff6b64}
+.tr{display:grid;grid-template-columns:1fr 1fr 40px;gap:8px;margin-bottom:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.nt small{display:block;color:var(--mut);font-size:.8rem}
+.nt b{display:block}
+
+.pista:empty{display:none}
