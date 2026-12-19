@@ -27,10 +27,10 @@ const abiertos = new Set();
 const TABS = ['res', 'ped', 'mov', 'stk', 'msj'];
 
 // Recuerda en qué pantalla estabas para volver ahí al recargar.
-function guardarVista() { if (db) try { localStorage.setItem('vista', JSON.stringify({ tab, sub, filtro, y: scrollY })); } catch {} }
+function guardarVista() { if (db) try { sessionStorage.setItem('vista', JSON.stringify({ tab, sub, filtro, y: scrollY })); } catch {} }
 function cargarVista() {
   try {
-    const v = JSON.parse(localStorage.getItem('vista') || '{}');
+    const v = JSON.parse(sessionStorage.getItem('vista') || '{}');
     if (TABS.includes(v.tab)) tab = v.tab;
     if (v.tab === 'not') { tab = 'stk'; sub = 'comprar'; }
     if (['tengo', 'comprar'].includes(v.sub)) sub = v.sub;
@@ -89,9 +89,9 @@ const copia = {
 };
 function adopta(j) {
   db = j.datos; db.notas = db.notas || []; db.stock = db.stock || []; db.ajustes = db.ajustes || {}; ver = Number(j.v) || 1;
-  db.pedidos.forEach(p => { try { p.lista = JSON.parse(p.items); } catch { p.lista = []; } });
-  db.notas.forEach(n => { try { n.lista = JSON.parse(n.items || '[]'); } catch { n.lista = []; } });
-  db.stock.forEach(c => { try { c.t = JSON.parse(c.tallas) || {}; } catch { c.t = {}; } });
+  db.pedidos.forEach(p => { try { p.lista = JSON.parse(p.items); } catch { p.lista = []; } p.lista.forEach(i => { i.producto = aliasP(i.producto); }); });
+  db.notas.forEach(n => { try { n.lista = JSON.parse(n.items || '[]'); } catch { n.lista = []; } n.lista.forEach(i => { i.producto = aliasP(i.producto); }); });
+  db.stock.forEach(c => { try { c.t = JSON.parse(c.tallas) || {}; } catch { c.t = {}; } c.producto = aliasP(c.producto); });
   leeAjustes();
 }
 async function pedir(accion, datos) {
@@ -151,7 +151,15 @@ const ICO = {
   plus: 'M12 5v14M5 12h14',
   bell: 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0'
 };
-const PRODUCTOS = ['Polera estampada', 'Polerón', 'Ropa de mujer', 'Impresión 3D', 'Otro'];
+const PRODUCTOS = ['Polera', 'Polerón', 'Impresión 3D', 'Otro'];
+const TIPOS = ['Básica', 'Oversize', 'Husky', 'Mujer', 'Unisex'];
+// El producto se guarda como "Polera · Oversize" (categoría + tipo). Nombres antiguos se convierten al cargar.
+const ALIAS_P = { 'polera estampada': 'Polera · Básica', 'ropa de mujer': 'Polera · Mujer' };
+const aliasP = s => ALIAS_P[String(s ?? '').trim().toLowerCase()] || s;
+const splitP = s => { const [c, ...t] = String(s ?? '').split(' · '); return [c || PRODUCTOS[0], t.join(' · ')]; };
+const juntaP = (c, t) => (t = String(t || '').trim()) ? c + ' · ' + t : c;
+const ordP = (a, b) => PRODUCTOS.indexOf(splitP(a)[0]) - PRODUCTOS.indexOf(splitP(b)[0]) || String(a).localeCompare(b, 'es');
+const tiposConocidos = () => [...new Set([...TIPOS, ...(db?.stock || []).map(c => splitP(c.producto)[1]).filter(Boolean)])];
 const TIPO = { gasto: 'Gasto', equipo: 'Equipo', aporte: 'Aporte', retiro: 'Retiro' };
 const TIPO_LARGO = { gasto: 'Gasto (material)', equipo: 'Equipo (máquinas)', aporte: 'Aporte (plata tuya)', retiro: 'Retiro (para ti)' };
 const AYUDA = {
@@ -193,7 +201,7 @@ const normC = s => norm(s).split(' ').map(w => {
   if (w.length > 3 && /s$/.test(w)) w = w.slice(0, -1);
   return w.length > 3 ? w.replace(/[oa]$/, '') : w;
 }).join(' ');
-const COMPRABLES = ['Polera estampada', 'Polerón', 'Ropa de mujer'];
+const COMPRABLES = ['Polera', 'Polerón'];
 const ORD_T = ['xxs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl'];
 const ordT = (a, b) => {
   const x = ORD_T.indexOf(norm(a)), y = ORD_T.indexOf(norm(b));
@@ -214,7 +222,7 @@ function stockCalc(excluir = '') {
       if (!norm(it.talla)) return;
       let c = tarjetaDe(it.producto, it.color);
       // Prenda sin tarjeta de stock: cuenta como stock 0 y va a Por comprar.
-      if (!c) { if (!COMPRABLES.includes(it.producto) || !norm(it.color)) return; const vk = norm(it.producto) + '|' + normC(it.color); c = virt[vk] ||= { id: 'v:' + vk, producto: it.producto, color: String(it.color).trim().replace(/^./, m => m.toUpperCase()), t: {}, virtual: true }; }
+      if (!c) { if (!COMPRABLES.includes(splitP(it.producto)[0]) || !norm(it.color)) return; const vk = norm(it.producto) + '|' + normC(it.color); c = virt[vk] ||= { id: 'v:' + vk, producto: it.producto, color: String(it.color).trim().replace(/^./, m => m.toUpperCase()), t: {}, virtual: true }; }
       const e = mapa[c.id + '|' + norm(it.talla)] ||= { c, lb: c.virtual ? String(it.talla).trim().toUpperCase() : String(it.talla).trim(), F: 0, rest: 0, res: 0, falta: 0, dem: [] };
       const q = cantItem(it), r = Math.min(q, e.rest);
       e.rest -= r; e.res += r; e.falta += q - r;
@@ -222,7 +230,7 @@ function stockCalc(excluir = '') {
       if (q - r) (porPed[p.id] ||= []).push({ n: q - r, txt: `${c.producto} · ${c.color} · ${e.lb}` });
     }));
   Object.values(mapa).forEach(e => { e.quedan = e.rest; if (e.falta) faltas.push(e); });
-  faltas.sort((a, b) => PRODUCTOS.indexOf(a.c.producto) - PRODUCTOS.indexOf(b.c.producto) || a.c.color.localeCompare(b.c.color, 'es') || ordT(a.lb, b.lb));
+  faltas.sort((a, b) => ordP(a.c.producto, b.c.producto) || a.c.color.localeCompare(b.c.color, 'es') || ordT(a.lb, b.lb));
   return { mapa, porPed, faltas };
 }
 let CALC = { porPed: {} };
@@ -236,7 +244,7 @@ function lineasComprar() {
     const l = L[k] ||= { key: 'm:' + k, producto: i.producto, color: c ? c.color : i.color, talla: i.talla, auto: 0, dem: [], manual: 0, notas: [] };
     l.manual += cantItem(i); l.notas.push(n);
   }));
-  return Object.values(L).sort((a, b) => PRODUCTOS.indexOf(a.producto) - PRODUCTOS.indexOf(b.producto) || a.color.localeCompare(b.color, 'es') || ordT(a.talla, b.talla));
+  return Object.values(L).sort((a, b) => ordP(a.producto, b.producto) || a.color.localeCompare(b.color, 'es') || ordT(a.talla, b.talla));
 }
 // Baja n de la parte manual de una línea (borra las notas que queden en 0).
 async function bajaManual(l, n) {
@@ -306,7 +314,8 @@ async function abrirWA(p, tpl) {
 }
 
 /* ---------- Borrador del pedido: no se pierde si el teléfono se bloquea ---------- */
-const borr = { get() { try { return JSON.parse(localStorage.getItem('borrador')); } catch { return null; } }, set(v) { try { localStorage.setItem('borrador', JSON.stringify(v)); } catch {} }, del() { try { localStorage.removeItem('borrador'); } catch {} } };
+// Vista y borrador viven en la sesión: al bloquear el teléfono siguen ahí; al cerrar la app por completo se empieza en Inicio.
+const borr = { get() { try { return JSON.parse(sessionStorage.getItem('borrador')); } catch { return null; } }, set(v) { try { sessionStorage.setItem('borrador', JSON.stringify(v)); } catch {} }, del() { try { sessionStorage.removeItem('borrador'); localStorage.removeItem('borrador'); } catch {} } };
 function guardaBorrador(f, pid, id) {
   borr.set({ pid, id, nombre: f.elements.nombre.value, telefono: f.elements.telefono?.value || '', entrega: f.elements.entrega?.value || '', precio: f.elements.precio.value, abono: f.elements.abono?.value || '',
     items: [...f.querySelectorAll('.item')].map(d => Object.fromEntries([...d.querySelectorAll('input,select')].map(i => [i.name, i.value]))) });
@@ -403,10 +412,10 @@ async function ejecutar(a, id, el) {
   else if (a === 'compraNueva') compraForm();
   else if (a === 'compraMenu') {
     const l = lineasComprar().find(x => x.key === id); if (!l) return;
-    const k = await hoja(esc(l.color + ' · ' + l.talla), [{ k: 'ed', t: 'Cambiar lo mío', d: 'Ahora: ' + l.manual, i: ICO.edit }, { k: 'del', t: 'Quitar lo mío', i: ICO.trash, peligro: true }]);
+    const k = await hoja(esc(l.color + ' · ' + l.talla), [{ k: 'ed', t: 'Cambiar cantidad manual', d: 'Ahora: ' + l.manual, i: ICO.edit }, { k: 'del', t: 'Quitar lo agregado a mano', i: ICO.trash, peligro: true }]);
     if (k === 'del') { await bajaManual(l, l.manual); render(); }
     else if (k === 'ed') {
-      const t = await dialogo({ titulo: 'Mi cantidad', texto: `${l.producto} · ${l.color} · ${l.talla}`, campo: 'Cantidad', valor: String(l.manual), modo: 'numeric', ok: 'Guardar' });
+      const t = await dialogo({ titulo: 'Cantidad manual', texto: `${l.producto} · ${l.color} · ${l.talla}`, campo: 'Cantidad', valor: String(l.manual), modo: 'numeric', ok: 'Guardar' });
       const n = Math.round(Number(t)); if (t !== null && n >= 0) { await bajaManual(l, l.manual - n); render(); }
     }
   }
@@ -460,7 +469,7 @@ async function fabMenu() {
     ...(ver >= 3 ? [{ k: 'equipo', t: 'Equipo', d: 'Máquinas (no baja ganancia)', i: ICO.layers, c: 'c-purple' }] : []),
     { k: 'aporte', t: 'Aporte', d: 'Plata tuya al negocio', i: ICO.in, c: 'c-wa' },
     { k: 'retiro', t: 'Retiro', d: 'Plata que sacas', i: ICO.out, c: 'c-rose' },
-    ...(ver >= 5 ? [{ k: 'stock', t: 'Stock', d: 'Prendas que tienes', i: ICO.box, c: 'c-sky' }, { k: 'nota', t: 'Por comprar', d: 'Prendas a comprar', i: ICO.note, c: 'c-cyan', ancho: true }] : [])
+    ...(ver >= 5 ? [{ k: 'stock', t: 'Inventario', d: 'Prendas que tienes', i: ICO.box, c: 'c-sky' }, { k: 'nota', t: 'Por comprar', d: 'Prendas a comprar', i: ICO.note, c: 'c-cyan', ancho: true }] : [])
   ], '', true);
   if (k === 'pedido') formPedido();
   else if (k === 'stock') { tab = 'stk'; sub = 'tengo'; render(); scrollTo(0, 0); stockForm(); }
@@ -497,3 +506,28 @@ $('#salir').onclick = salir;
 $('#fl').onsubmit = e => { e.preventDefault(); clave = $('#clave').value; entrar(); };
 $('#wa-p').setAttribute('d', WA);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- Botón atrás del teléfono: cierra lo abierto o vuelve a la pantalla anterior, sin salir de la app ---------- */
+const pilaNav = []; let ultTab = tab, atrasFlag = false, ultSalir = 0;
+function marcaTab() {
+  if (tab !== ultTab) { if (!atrasFlag) { pilaNav.push(ultTab); if (pilaNav.length > 20) pilaNav.shift(); } ultTab = tab; }
+  atrasFlag = false;
+}
+function cierraAlgo() {
+  if (!$('#modal').hidden) { ($('#mn').hidden ? $('#ms') : $('#mn')).click(); return true; }
+  if (!$('#sheet').hidden) { cerrarPanel(); return true; }
+  if ($('#drawer').classList.contains('abierto') && !ancho()) { menu(false); return true; }
+  if (db && document.body.classList.contains('enForm')) { borr.del(); render(); return true; }
+  if (db && pilaNav.length) { tab = pilaNav.pop(); atrasFlag = true; render(); scrollTo(0, 0); return true; }
+  if (db && tab !== 'res') { tab = 'res'; atrasFlag = true; render(); scrollTo(0, 0); return true; }
+  return false;
+}
+try { history.replaceState({ raiz: 1 }, ''); history.pushState({ app: 1 }, ''); } catch {}
+addEventListener('popstate', () => {
+  if (!db) return;
+  if (cierraAlgo()) { try { history.pushState({ app: 1 }, ''); } catch {} return; }
+  // En Inicio sin nada abierto: la primera vez avisa, la segunda sale.
+  if (Date.now() - ultSalir < 2500) { history.back(); return; }
+  ultSalir = Date.now(); aviso('Desliza otra vez para salir');
+  try { history.pushState({ app: 1 }, ''); } catch {}
+});

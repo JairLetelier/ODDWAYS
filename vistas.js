@@ -7,7 +7,7 @@ const fmtWA = t => esc(t).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
 const colorDe = s => ['#FF453A', '#F59E0B', '#38BDF8', '#A78BFA', '#25D366', '#F472B6'][[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % 6];
 
 function render() {
-  guardarVista();
+  marcaTab(); guardarVista();
   document.body.classList.remove('enForm'); $('#main').classList.remove('angosto');
   document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   $('#nb-menu').classList.toggle('on', tab === 'mov' || tab === 'msj');
@@ -101,7 +101,7 @@ function vResumen() {
   $('#main').innerHTML = `<div class="pg tit"><div><h1>Inicio</h1><p>${new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</p></div><span class="pill">${svg(ICO.cal)}${MESES[mm - 1]}</span></div>
     <div class="res"><div class="card hero"><div class="row"><small>Total en caja</small><span class="pill neto">Neto</span></div><div class="big">${mon(caja)}</div>
       <div class="hero-l"><div><small>Invertido</small><b>${mon(gastos + equipos)}</b></div><div><small>Ganancia</small><b class="${cobrado - gastos >= 0 ? 'mas' : 'menos'}">${mon(cobrado - gastos)}</b></div></div></div>
-    <div class="qa">${qa('nuevo', '', svg(ICO.plus), 'Nuevo', 'c-red')}${qa('ir', 'msj', waIco(), 'Avisar', 'c-wa')}${qa('deben', '', svg(ICO.clock), 'Cobros', 'c-amber')}${qa('ir', 'stk', svg(ICO.box), 'Stock', 'c-sky')}</div>
+    <div class="qa">${qa('nuevo', '', svg(ICO.plus), 'Nuevo', 'c-red')}${qa('ir', 'msj', waIco(), 'Avisar', 'c-wa')}${qa('deben', '', svg(ICO.clock), 'Cobros', 'c-amber')}${qa('ir', 'stk', svg(ICO.box), 'Inventario', 'c-sky')}</div>
     <div class="g g2">${stat('clock', 'c-amber', 'Por cobrar', mon(porCobrar), 'Ver detalle', 'deben')}${stat('box', 'c-sky', 'Por entregar', entregar, 'Ver pedidos', 'irPed')}</div>
     <div class="card mes"><div class="row"><b>Mes</b><span class="pill">${MESES[mm - 1]}</span></div>
       <div class="mes-g"><div class="mini"><small>Cobrado</small><span class="mv">${mon(c)}</span></div><div class="mini"><small>Gastos</small><span class="mv">${mon(g)}</span></div><div class="mini"><small>Ganancia</small><span class="mv ${c - g >= 0 ? 'mas' : 'menos'}">${mon(c - g)}</span></div></div>
@@ -195,7 +195,8 @@ function vPedidos() {
 
 const itemHTML = (i = {}) => `<div class="item">
   <div class="item-h"><b class="item-t"></b><button type="button" class="btn btn-ghost btn-sm" data-a="quitar">Quitar</button></div>
-  ${campo('Producto', `<select name="producto">${PRODUCTOS.map(x => `<option${(i.producto || PRODUCTOS[0]) === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`)}
+  <div class="item-p">${campo('Producto', `<select name="producto">${PRODUCTOS.map(x => `<option${splitP(i.producto)[0] === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`)}
+  ${campo('Tipo' + OPC, `<input name="tipo" placeholder="Ej: Oversize" list="dl-tp" autocomplete="off" maxlength="20" value="${esc(i.tipo ?? splitP(i.producto)[1])}">`)}</div>
   <div class="item-g">
     ${campo('Talla', `<input name="talla" placeholder="Ej: M" list="dl-t" autocomplete="off" value="${esc(i.talla)}">`)}
     ${campo('Color', `<input name="color" placeholder="Ej: Negro" list="dl-c" autocomplete="off" value="${esc(i.color)}">`)}
@@ -206,14 +207,16 @@ const itemHTML = (i = {}) => `<div class="item">
 </div>`;
 
 // Sugerencias de color/talla desde el Stock y aviso de cuánto queda mientras se llena el pedido.
+// Lee un producto del formulario: "producto" queda como "Polera · Tipo".
+const datoItem = d => { const o = Object.fromEntries([...d.querySelectorAll('input,select')].map(i => [i.name, i.value.trim()])); o.producto = juntaP(o.producto, o.tipo); delete o.tipo; return o; };
 function pistasStock(f, excluir) {
   if (ver < 5) return;
-  const dato = d => Object.fromEntries([...d.querySelectorAll('input,select')].map(i => [i.name, i.value]));
+  const dato = datoItem;
   const pinta = () => {
     const calc = stockCalc(excluir);
     f.querySelectorAll('.item').forEach(d => {
       const it = dato(d), c = tarjetaDe(it.producto, it.color), el = d.querySelector('.pista');
-      if (!norm(it.talla) || !norm(it.color) || (!c && !COMPRABLES.includes(it.producto))) { el.textContent = ''; el.className = 'pista'; return; }
+      if (!norm(it.talla) || !norm(it.color) || (!c && !COMPRABLES.includes(splitP(it.producto)[0]))) { el.textContent = ''; el.className = 'pista'; return; }
       const e = c ? calc.mapa[c.id + '|' + norm(it.talla)] : null, quedan = e ? e.rest : 0, q = cantItem(it);
       el.textContent = quedan >= q ? `Quedan ${quedan}` : `Quedan ${quedan} · faltarán ${q - quedan} (irán a Por comprar)`;
       el.className = 'pista ' + (quedan >= q ? 'ok' : 'bad');
@@ -221,6 +224,7 @@ function pistasStock(f, excluir) {
   };
   const listas = d => {
     const it = dato(d);
+    $('#dl-tp').innerHTML = tiposConocidos().map(t => `<option value="${esc(t)}">`).join('');
     $('#dl-c').innerHTML = db.stock.filter(c => norm(c.producto) === norm(it.producto)).map(c => `<option value="${esc(c.color)}">`).join('');
     const c = tarjetaDe(it.producto, it.color);
     $('#dl-t').innerHTML = c ? Object.keys(c.t).sort(ordT).map(t => `<option value="${esc(t)}">`).join('') : '';
@@ -238,7 +242,7 @@ function formPedido(p, b) {
     ${campo('Nombre', `<input name="nombre" placeholder="Ej: Gabriela" required value="${esc(p?.nombre)}">`)}
     ${ver >= 3 ? campo('WhatsApp' + OPC, `<input name="telefono" type="tel" inputmode="tel" placeholder="9 1234 5678" value="${esc(p?.telefono)}">`, 'Para avisarle') : ''}
     <h3 class="sec">Productos</h3>
-    <div id="items" class="items">${(p?.lista.length ? p.lista : [{}]).map(itemHTML).join('')}</div><datalist id="dl-c"></datalist><datalist id="dl-t"></datalist>
+    <div id="items" class="items">${(p?.lista.length ? p.lista : [{}]).map(itemHTML).join('')}</div><datalist id="dl-c"></datalist><datalist id="dl-t"></datalist><datalist id="dl-tp"></datalist>
     <button type="button" class="btn btn-soft btn-block" data-a="otra">+ Producto</button>
     <h3 class="sec">Entrega y pago</h3>
     ${ver >= 2 ? campo('Entrega' + OPC, `<input name="entrega" type="date" value="${esc(p?.entrega)}">`) : ''}
@@ -257,7 +261,7 @@ function formPedido(p, b) {
   fb.onsubmit = async e => {
     e.preventDefault();
     const f = e.target;
-    const items = [...f.querySelectorAll('.item')].map(d => Object.fromEntries([...d.querySelectorAll('input,select')].map(i => [i.name, i.value.trim()])));
+    const items = [...f.querySelectorAll('.item')].map(datoItem);
     const t = f.elements.telefono ? tel(f.elements.telefono.value) : '';
     if (f.elements.telefono && f.elements.telefono.value.trim() && t.length !== 9) return aviso('El WhatsApp debe tener 9 dígitos');
     const abono = num(f.elements.abono?.value);
@@ -271,15 +275,15 @@ function formPedido(p, b) {
 /* ---------- Stock ---------- */
 function vStock() {
   const nn = ver >= 5 ? lineasComprar().length : 0;
-  $('#main').innerHTML = `<div class="pg tit"><h1>Stock</h1>${ver >= 5 ? `<button class="btn btn-primary btn-sm" data-a="${sub === 'tengo' ? 'stockNuevo' : 'compraNueva'}">${sub === 'tengo' ? '+ Stock' : '+ Agregar'}</button>` : ''}</div>` + (ver < 5 ? '<div class="vacio">Para usar el stock hay que actualizar Code.gs (pasos en LEEME).</div>' : `
-    <div class="seg">${[['tengo', 'Tengo'], ['comprar', 'Por comprar']].map(([v, t]) => `<button data-a="sub" data-id="${v}" class="${sub === v ? 'on' : ''}">${t}${v === 'comprar' && nn ? `<em>${nn}</em>` : ''}</button>`).join('')}</div>
+  $('#main').innerHTML = `<div class="pg tit"><h1>Inventario</h1>${ver >= 5 ? `<button class="btn btn-primary btn-sm" data-a="${sub === 'tengo' ? 'stockNuevo' : 'compraNueva'}">${sub === 'tengo' ? '+ Nuevo' : '+ Agregar'}</button>` : ''}</div>` + (ver < 5 ? '<div class="vacio">Para usar el stock hay que actualizar Code.gs (pasos en LEEME).</div>' : `
+    <div class="seg">${[['tengo', 'Inventario'], ['comprar', 'Por comprar']].map(([v, t]) => `<button data-a="sub" data-id="${v}" class="${sub === v ? 'on' : ''}">${t}${v === 'comprar' && nn ? `<em>${nn}</em>` : ''}</button>`).join('')}</div>
     <div id="sb"></div>`);
   if (ver >= 5) (sub === 'comprar' ? vComprar : vTengo)();
 }
 const COLORES = { negro: '#111418', negra: '#111418', blanco: '#F4F5F7', blanca: '#F4F5F7', gris: '#8C93A1', rojo: '#EF4444', roja: '#EF4444', azul: '#3B82F6', celeste: '#7DD3FC', verde: '#22C55E', rosado: '#F9A8D4', rosa: '#F9A8D4', amarillo: '#FACC15', morado: '#A78BFA', naranja: '#FB923C', cafe: '#92643C', beige: '#E7D8B8', burdeos: '#7F1D1D', lila: '#C4B5FD', turquesa: '#2DD4BF' };
 const swatch = c => COLORES[norm(c)] || colorDe(c);
 function vTengo() {
-  const calc = stockCalc(), cs = [...db.stock].sort((a, b) => PRODUCTOS.indexOf(a.producto) - PRODUCTOS.indexOf(b.producto) || a.color.localeCompare(b.color, 'es'));
+  const calc = stockCalc(), cs = [...db.stock].sort((a, b) => ordP(a.producto, b.producto) || a.color.localeCompare(b.color, 'es'));
   let html = '', prod = '';
   cs.forEach(c => {
     if (c.producto !== prod) { prod = c.producto; html += `<div class="grp"><span>${esc(prod)}</span></div>`; }
@@ -293,7 +297,7 @@ function vTengo() {
       <div class="sk-t ${tot < 3 || hay ? 'low' : ''}"><b>${tot}</b><small>${tot === 1 ? 'queda' : 'quedan'}</small>${nRes ? `<small class="rv">${nRes} ${nRes === 1 ? 'reservada' : 'reservadas'}</small>` : ''}</div></div>
       <div class="sk-g">${tiles || '<small>Sin stock · toca para agregar</small>'}</div>${resv}</button>`;
   });
-  if (!cs.length) html += '<div class="vacio">Aún no hay stock.<br>Toca + Stock para crear el primero.</div>';
+  if (!cs.length) html += '<div class="vacio">Aún no hay inventario.<br>Toca + Nuevo para crear el primero.</div>';
   $('#sb').innerHTML = html;
 }
 // Editor de un color: cantidades de todas sus tallas, agregar o quitar tallas.
@@ -316,8 +320,8 @@ function vComprar() {
   $('#sb').innerHTML = ls.map(l => {
     const tot = l.auto + l.manual;
     return `<div class="card cp"><div class="row"><i class="sw" style="background:${swatch(l.color)}"></i><div class="pi"><b>${esc(l.color)} · ${esc(l.talla)}</b><small>${esc(l.producto)}</small></div><div class="sk-t low"><b>${tot}</b><small>a comprar</small></div></div>
-      <div class="cp-d">${l.auto ? `<span class="ch-p">Pedidos <b>${l.auto}</b> · ${l.dem.map(d => esc(d.nombre) + ' ' + d.falta).join(', ')}</span>` : ''}${l.manual ? `<span class="ch-m">Mío <b>${l.manual}</b></span>` : ''}</div>
-      <div class="acc"><button class="btn btn-primary btn-sm" data-a="comprado" data-id="${esc(l.key)}">Comprado</button>${l.manual ? `<button class="btn btn-ghost btn-sm" data-a="compraMenu" data-id="${esc(l.key)}">Editar lo mío</button>` : '<span></span>'}</div></div>`;
+      <div class="cp-d">${l.auto ? `<span class="ch-p">Pedidos <b>${l.auto}</b> · ${l.dem.map(d => esc(d.nombre) + ' ' + d.falta).join(', ')}</span>` : ''}${l.manual ? `<span class="ch-m">Manual <b>${l.manual}</b></span>` : ''}</div>
+      <div class="acc"><button class="btn btn-primary btn-sm" data-a="comprado" data-id="${esc(l.key)}">Comprado</button>${l.manual ? `<button class="btn btn-ghost btn-sm" data-a="compraMenu" data-id="${esc(l.key)}">Editar manual</button>` : '<span></span>'}</div></div>`;
   }).join('') || '<div class="vacio">Nada por comprar.<br>Lo que falte por los pedidos aparece aquí solo.<br>También puedes agregar con + Agregar.</div>';
 }
 // Agregar a mano: producto, color y cantidad por talla. Si la prenda ya está en la lista, se suma ahí.
@@ -325,13 +329,14 @@ function compraForm() {
   const fila = (lb = '', q = '') => `<div class="tr"><input name="tl" placeholder="Talla" maxlength="12" value="${esc(lb)}"><input name="tq" type="number" min="0" inputmode="numeric" placeholder="0" value="${q}"><button type="button" class="x-pago" data-del aria-label="Quitar talla">✕</button></div>`;
   panel(`<div class="grip"></div><h3>Agregar a Por comprar</h3><form id="fc" class="form">
     ${campo('Producto', `<select name="producto">${PRODUCTOS.map(x => `<option>${x}</option>`).join('')}</select>`)}
+    ${campo('Tipo' + OPC, `<input name="tipo" placeholder="Ej: Oversize" list="dl-tp" autocomplete="off" maxlength="20"><datalist id="dl-tp">${tiposConocidos().map(t => `<option value="${esc(t)}">`).join('')}</datalist>`)}
     ${campo('Color', `<input name="color" maxlength="40" placeholder="Ej: Negro" list="dl-cc" autocomplete="off" required><datalist id="dl-cc"></datalist>`, 'Negro y negra cuentan como el mismo color')}
     <div class="campo"><span>Tallas · cuántas comprar</span><div id="tl">${['S', 'M', 'L', 'XL'].map(t => fila(t)).join('')}</div>
       <div class="chips">${['S', 'M', 'L', 'XL', 'XXL'].map(t => `<button type="button" class="btn btn-soft btn-sm" data-add="${t}">+ ${t}</button>`).join('')}<button type="button" class="btn btn-soft btn-sm" data-add="">+ Otra</button></div></div>
     <div class="dlg-b"><button type="button" class="btn btn-ghost" data-x>Cancelar</button><button class="btn btn-primary">Agregar</button></div></form>`);
   const f = $('#fc');
-  const sug = () => { $('#dl-cc').innerHTML = [...new Set(db.stock.filter(c => c.producto === f.elements.producto.value).map(c => c.color))].map(c => `<option value="${esc(c)}">`).join(''); };
-  sug(); f.elements.producto.onchange = sug;
+  const sug = () => { $('#dl-cc').innerHTML = [...new Set(db.stock.filter(c => norm(c.producto) === norm(juntaP(f.elements.producto.value, f.elements.tipo.value))).map(c => c.color))].map(c => `<option value="${esc(c)}">`).join(''); };
+  sug(); f.elements.producto.onchange = sug; f.elements.tipo.oninput = sug;
   f.onclick = e => {
     const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]');
     if (a) { $('#tl').insertAdjacentHTML('beforeend', fila(a.dataset.add)); if (!a.dataset.add) $('#tl').lastElementChild.querySelector('input').focus(); }
@@ -339,7 +344,7 @@ function compraForm() {
   };
   f.onsubmit = async e => {
     e.preventDefault();
-    const producto = f.elements.producto.value, color = f.elements.color.value.trim(), card = tarjetaDe(producto, color);
+    const producto = juntaP(f.elements.producto.value, f.elements.tipo.value), color = f.elements.color.value.trim(), card = tarjetaDe(producto, color);
     const nuevos = {};
     f.querySelectorAll('.tr').forEach(r => {
       const lb = r.querySelector('[name=tl]').value.trim(), q = Math.round(Number(r.querySelector('[name=tq]').value) || 0);
@@ -363,7 +368,8 @@ function stockForm(c) {
   const fila = (lb = '', q = '', o = '') => `<div class="tr"><input name="tl" placeholder="Talla" maxlength="12" value="${esc(lb)}" data-o="${esc(o)}"><input name="tq" type="number" min="0" inputmode="numeric" placeholder="0" value="${q}"><button type="button" class="x-pago" data-del aria-label="Quitar talla">✕</button></div>`;
   const filas = c ? Object.keys(c.t).sort(ordT).map(lb => fila(lb, calc.mapa[c.id + '|' + norm(lb)].rest, lb)).join('') : ['S', 'M', 'L', 'XL'].map(t => fila(t, 0)).join('');
   panel(`<div class="grip"></div><h3>${c ? 'Editar' : 'Nuevo'} stock</h3><form id="fs" class="form">
-    ${campo('Producto', `<select name="producto">${PRODUCTOS.map(x => `<option${(c?.producto || PRODUCTOS[0]) === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`)}
+    ${campo('Producto', `<select name="producto">${PRODUCTOS.map(x => `<option${splitP(c?.producto)[0] === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`)}
+    ${campo('Tipo' + OPC, `<input name="tipo" placeholder="Ej: Oversize" list="dl-tp" autocomplete="off" maxlength="20" value="${esc(splitP(c?.producto)[1])}"><datalist id="dl-tp">${tiposConocidos().map(t => `<option value="${esc(t)}">`).join('')}</datalist>`)}
     ${campo('Color', `<input name="color" maxlength="40" placeholder="Ej: Negro" required value="${esc(c?.color)}">`)}
     <div class="campo"><span>Tallas · cuántas quedan</span><div id="tl">${filas}</div>
       <div class="chips">${['S', 'M', 'L', 'XL'].map(t => `<button type="button" class="btn btn-soft btn-sm" data-add="${t}">+ ${t}</button>`).join('')}<button type="button" class="btn btn-soft btn-sm" data-add="">+ Otra</button></div></div>
@@ -376,7 +382,7 @@ function stockForm(c) {
   };
   f.onsubmit = async e => {
     e.preventDefault();
-    const producto = f.elements.producto.value, color = f.elements.color.value.trim(), tallas = {}, vistos = new Set();
+    const producto = juntaP(f.elements.producto.value, f.elements.tipo.value), color = f.elements.color.value.trim(), tallas = {}, vistos = new Set();
     for (const r of f.querySelectorAll('.tr')) {
       const lb = r.querySelector('[name=tl]').value.trim(); if (!lb) continue;
       if (vistos.has(norm(lb))) return aviso('Talla repetida: ' + lb);

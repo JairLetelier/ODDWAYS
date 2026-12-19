@@ -285,3 +285,4 @@ body.enForm #nav,body.enForm .fabd{display:none}
 .cp-d span{font-size:.78rem;padding:3px 10px;border-radius:99px}
 .ch-p{background:rgba(56,189,248,.12);color:#BFE6F8}.ch-m{background:rgba(167,139,250,.14);color:#D9CCFF}
 .cp .acc{margin-bottom:0}
+.item-p{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}

@@ -154,9 +154,14 @@ function normC(s) {
     return w.length > 3 ? w.replace(/[oa]$/, '') : w;
   }).join(' ');
 }
+// Nombres antiguos de producto → nuevos (Polera · Tipo), para que lo ya guardado siga coincidiendo.
+function normP(s) {
+  const x = norm(s);
+  return x === 'polera estampada' ? 'polera · basica' : x === 'ropa de mujer' ? 'polera · mujer' : x;
+}
 function tallasDe(c) { try { return JSON.parse(c.tallas) || {}; } catch (e) { return {}; } }
 function tarjeta(producto, color) {
-  return leer('stock').find(c => norm(c.producto) === norm(producto) && normC(c.color) === normC(color));
+  return leer('stock').find(c => normP(c.producto) === normP(producto) && normC(c.color) === normC(color));
 }
 function llave(t, talla) { const k = norm(talla); return Object.keys(t).find(x => norm(x) === k); }
 function guardaTarjeta(c, t) { c.tallas = JSON.stringify(t); guardar('stock', c); }
