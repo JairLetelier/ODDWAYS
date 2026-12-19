@@ -256,3 +256,25 @@ body.enForm #nav,body.enForm .fabd{display:none}
 @media (max-width:380px){.hero .big{font-size:2.1rem}.qa-b{font-size:.72rem}.item-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 68px}}
 /* Con mouse no hay deslizar con el dedo: las filas de botones se acomodan en varias líneas */
 @media (hover:hover) and (pointer:fine){.pills-s,.tps{flex-wrap:wrap;overflow:visible}}
+
+/* Stock: tarjetas con tallas disponibles */
+.sk{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
+.sk-h{display:flex;align-items:center;gap:12px}
+.sw{width:34px;height:34px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.35);display:block}
+.sk-t{text-align:right;line-height:1.1}.sk-t b{display:block;font-size:1.5rem;font-weight:800;color:var(--ok)}.sk-t small{font-size:.72rem}
+.sk-t.low b{color:var(--amber)}
+.sk-g{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tl-c{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:6px 10px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.tl-c small{font-size:.72rem;font-weight:700;letter-spacing:.04em}.tl-c b{font-size:1.2rem;line-height:1.2}
+.tl-c.low{border-color:rgba(245,158,11,.4)}.tl-c.low b{color:var(--amber)}.tl-c.cero b{color:var(--bad)}
+.tl-c em{font-style:normal;font-size:.66rem;color:var(--sky);margin-top:1px}
+.ph .sw{margin-right:2px}
+.ed{display:flex;flex-direction:column}
+.ed-r{display:grid;grid-template-columns:44px auto minmax(0,1fr) 34px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ed-r small.rs{color:var(--sky)}.ed-r small.rb{color:var(--amber)}
+.sk-t .rv{display:block;color:var(--sky);font-weight:700;margin-top:2px}
+.tl-c em{font-weight:700;background:rgba(56,189,248,.14);border-radius:6px;padding:1px 5px;margin-top:3px}
+.tl-c em.fl{color:var(--bad);background:rgba(255,107,99,.14)}
+.sk-rv{margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);font-size:.8rem;color:#BFE6F8}
+.sk-rv b{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--sky);margin-bottom:3px}
+.sk-rv span{display:inline-block;min-width:34px;font-weight:700;color:var(--txt)}

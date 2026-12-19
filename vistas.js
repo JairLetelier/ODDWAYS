@@ -15,6 +15,7 @@ function render() {
   const nn = ver >= 5 ? stockCalc().faltas.length + db.notas.filter(n => !Number(n.hecho)).length : 0;
   [['ped', np], ['stk', nn]].forEach(([k, n]) => ['#bg-', '#nb-'].forEach(pre => { const e = $(pre + k); if (e) { e.textContent = n; e.hidden = !n; } }));
   ({ res: vResumen, ped: vPedidos, mov: vMovs, stk: vStock, msj: vMsj })[tab]();
+  if (!$('#sheet').hidden && $('#spn')) stockPanel($('#spn').dataset.id);
 }
 
 /* ---------- Gráficos ---------- */
@@ -275,22 +276,40 @@ function vStock() {
     <div id="sb"></div>`);
   if (ver >= 5) (sub === 'comprar' ? vComprar : vTengo)();
 }
+const COLORES = { negro: '#111418', negra: '#111418', blanco: '#F4F5F7', blanca: '#F4F5F7', gris: '#8C93A1', rojo: '#EF4444', roja: '#EF4444', azul: '#3B82F6', celeste: '#7DD3FC', verde: '#22C55E', rosado: '#F9A8D4', rosa: '#F9A8D4', amarillo: '#FACC15', morado: '#A78BFA', naranja: '#FB923C', cafe: '#92643C', beige: '#E7D8B8', burdeos: '#7F1D1D', lila: '#C4B5FD', turquesa: '#2DD4BF' };
+const swatch = c => COLORES[norm(c)] || colorDe(c);
 function vTengo() {
   const calc = stockCalc(), cs = [...db.stock].sort((a, b) => PRODUCTOS.indexOf(a.producto) - PRODUCTOS.indexOf(b.producto) || a.color.localeCompare(b.color, 'es'));
   let html = '', prod = '';
   cs.forEach(c => {
     if (c.producto !== prod) { prod = c.producto; html += `<div class="grp"><span>${esc(prod)}</span></div>`; }
-    const filas = Object.keys(c.t).sort(ordT).map(lb => {
-      const e = calc.mapa[c.id + '|' + norm(lb)], dt = `data-id="${esc(c.id)}" data-t="${esc(lb)}"`;
-      const info = e.res || e.falta ? `<button class="rs ${e.falta ? 'bad' : ''}" data-a="stRes" ${dt}>${e.res ? e.res + (e.res > 1 ? ' reservadas' : ' reservada') : ''}${e.res && e.falta ? ' · ' : ''}${e.falta ? 'faltan ' + e.falta : ''}</button>` : '';
-      return `<div class="st-r ${e.rest < 1 ? 'cero' : ''}"><b class="tl">${esc(lb)}</b><div class="qt"><button data-a="stDec" ${dt} ${e.rest < 1 ? 'disabled' : ''} aria-label="Restar">−</button><button class="qn" data-a="stSet" ${dt} aria-label="Cambiar cantidad">${e.rest}</button><button data-a="stInc" ${dt} aria-label="Sumar">+</button></div>${info}</div>`;
-    }).join('');
-    const tot = Object.keys(c.t).reduce((s, lb) => s + calc.mapa[c.id + '|' + norm(lb)].rest, 0);
-    const hay = Object.keys(c.t).some(lb => calc.mapa[c.id + '|' + norm(lb)].falta);
-    html += `<div class="card stk"><div class="row"><span class="ic c-sky">${svg(ICO.shirt)}</span><div class="pi"><b>${esc(c.color)}</b><small>${esc(c.producto)}</small></div><span class="qchip ${tot < 3 || hay ? 'low' : ''}">${tot} ${tot === 1 ? 'queda' : 'quedan'}</span><button class="x-pago" data-a="stockMenu" data-id="${esc(c.id)}" aria-label="Opciones">⋯</button></div>${filas}</div>`;
+    const es = Object.keys(c.t).sort(ordT).map(lb => calc.mapa[c.id + '|' + norm(lb)]);
+    const tot = es.reduce((s, e) => s + e.rest, 0), hay = es.some(e => e.falta);
+    const tiles = es.filter(e => e.rest > 0 || e.res || e.falta).map(e => `<span class="tl-c ${e.rest < 2 ? 'low' : ''} ${e.rest < 1 ? 'cero' : ''}"><small>${esc(e.lb)}</small><b>${e.rest}</b>${e.res ? `<em>${e.res} reserv.</em>` : ''}${e.falta ? `<em class="fl">faltan ${e.falta}</em>` : ''}</span>`).join('');
+    const rs = es.filter(e => e.dem.length);
+    const resv = rs.length ? `<div class="sk-rv"><b>Reservadas</b>${rs.map(e => `<div><span>${esc(e.lb)}</span>${e.dem.map(d => `${esc(d.nombre)} ${d.q}`).join(' · ')}</div>`).join('')}</div>` : '';
+    const nRes = es.reduce((s, e) => s + e.res, 0);
+    html += `<button class="sk" data-a="stockEd" data-id="${esc(c.id)}"><div class="sk-h"><i class="sw" style="background:${swatch(c.color)}"></i><div class="pi"><b>${esc(c.color)}</b><small>${esc(c.producto)}</small></div>
+      <div class="sk-t ${tot < 3 || hay ? 'low' : ''}"><b>${tot}</b><small>${tot === 1 ? 'queda' : 'quedan'}</small>${nRes ? `<small class="rv">${nRes} ${nRes === 1 ? 'reservada' : 'reservadas'}</small>` : ''}</div></div>
+      <div class="sk-g">${tiles || '<small>Sin stock · toca para agregar</small>'}</div>${resv}</button>`;
   });
   if (!cs.length) html += '<div class="vacio">Aún no hay stock.<br>Toca + Stock para crear el primero.</div>';
   $('#sb').innerHTML = html;
+}
+// Editor de un color: cantidades de todas sus tallas, agregar o quitar tallas.
+function stockPanel(id) {
+  const c = db.stock.find(x => x.id === id); if (!c) return cerrarPanel();
+  const calc = stockCalc();
+  const filas = Object.keys(c.t).sort(ordT).map(lb => {
+    const e = calc.mapa[c.id + '|' + norm(lb)], dt = `data-id="${esc(c.id)}" data-t="${esc(lb)}"`;
+    const info = e.res || e.falta ? `<small class="${e.falta ? 'rb' : 'rs'}">${e.res ? e.res + (e.res > 1 ? ' reservadas' : ' reservada') : ''}${e.res && e.falta ? ' · ' : ''}${e.falta ? 'faltan ' + e.falta : ''}</small>` : '<span></span>';
+    return `<div class="ed-r"><b class="tl">${esc(lb)}</b><div class="qt"><button data-a="stDec" ${dt} ${e.rest < 1 ? 'disabled' : ''} aria-label="Restar">−</button><button class="qn" data-a="stSet" ${dt} aria-label="Cambiar cantidad">${e.rest}</button><button data-a="stInc" ${dt} aria-label="Sumar">+</button></div>${info}<button class="x-pago" data-a="stQuitar" ${dt} aria-label="Quitar talla">✕</button></div>`;
+  }).join('');
+  const faltan = ['S', 'M', 'L', 'XL', 'XXL'].filter(t => !Object.keys(c.t).some(x => norm(x) === norm(t)));
+  panel(`<div class="grip"></div><div class="row" id="spn" data-id="${esc(c.id)}"><div class="ph"><i class="sw" style="background:${swatch(c.color)}"></i><div><h3>${esc(c.color)}</h3><small>${esc(c.producto)}</small></div></div><button class="x-btn" data-x aria-label="Cerrar">${svg(ICO.x)}</button></div>
+    <div class="ed">${filas || '<small>Sin tallas. Agrega una abajo.</small>'}</div>
+    <div class="chips">${faltan.map(t => `<button class="btn btn-soft btn-sm" data-a="stAddT" data-id="${esc(c.id)}" data-t="${t}">+ ${t}</button>`).join('')}<button class="btn btn-soft btn-sm" data-a="stAddT" data-id="${esc(c.id)}" data-t="">+ Otra</button></div>
+    <div class="dlg-b"><button class="btn btn-ghost" data-a="stockMenu" data-id="${esc(c.id)}">Más ⋯</button><button class="btn btn-primary" data-x>Listo</button></div>`);
 }
 function vComprar() {
   const calc = stockCalc(), l = db.notas, pend = l.filter(n => !Number(n.hecho)), hechas = l.filter(n => Number(n.hecho));

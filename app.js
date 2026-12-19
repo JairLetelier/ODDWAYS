@@ -292,6 +292,21 @@ async function ejecutar(a, id, el) {
   else if (a === 'quitar') { const it = document.querySelectorAll('.item'); if (it.length > 1 || $('#f')?.dataset.min === '0') { el.closest('.item').remove(); $('#f').dispatchEvent(new Event('input')); } }
   else if (a === 'sub') { sub = id; render(); }
   else if (a === 'stockNuevo') stockForm();
+  else if (a === 'stockEd') stockPanel(id);
+  else if (a === 'stQuitar') {
+    const c = db.stock.find(x => x.id === id), lb = el.dataset.t; if (!c) return;
+    const e = stockCalc().mapa[id + '|' + norm(lb)];
+    if (!await dialogo({ titulo: '¿Quitar la talla ' + lb + '?', texto: e && e.rest > 0 ? `Tiene ${e.rest} sin vender: se pierden del stock.` : 'Se quita de este color.', ok: 'Sí, quitar', peligro: true })) return;
+    const t = { ...c.t }; delete t[Object.keys(t).find(k => norm(k) === norm(lb))];
+    hacer('stock', { id, producto: c.producto, color: c.color, tallas: t });
+  }
+  else if (a === 'stAddT') {
+    const c = db.stock.find(x => x.id === id); if (!c) return;
+    let lb = el.dataset.t;
+    if (!lb) { lb = ((await dialogo({ titulo: 'Nueva talla', texto: 'Ej: 3XL, 7/8, 12', campo: 'Talla', modo: 'text', ok: 'Agregar' })) || '').trim().slice(0, 12); if (!lb) return; }
+    if (Object.keys(c.t).some(x => norm(x) === norm(lb))) return aviso('Esa talla ya existe');
+    hacer('stock', { id, producto: c.producto, color: c.color, tallas: { ...c.t, [lb]: demandaDe(c.producto, c.color, lb) } });
+  }
   else if (a === 'notaPrendas') formNota();
   else if (a === 'filtro') { filtro = id; lim = 20; render(); }
   else if (a === 'mas') { lim += 20; pintaLista(); }
