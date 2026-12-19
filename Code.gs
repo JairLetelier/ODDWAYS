@@ -5,7 +5,8 @@ const HOJAS = {
   pagos: ['id', 'fecha', 'pedidoId', 'monto'],
   movs: ['id', 'fecha', 'tipo', 'detalle', 'monto'],
   notas: ['id', 'fecha', 'texto', 'hecho', 'items'],
-  stock: ['id', 'fecha', 'producto', 'color', 'tallas']
+  stock: ['id', 'fecha', 'producto', 'color', 'tallas'],
+  ajustes: ['id', 'valor']
 };
 
 function doPost(e) {
@@ -17,7 +18,7 @@ function doPost(e) {
     validarClave(req.clave);
     migrar();
     if (req.accion !== 'leer') ejecutar(req.accion, req.datos || {});
-    return salida({ ok: true, v: 5, datos: leerTodo() });
+    return salida({ ok: true, v: 6, datos: leerTodo() });
   } catch (err) {
     return salida({ ok: false, error: String(err.message || err) });
   } finally {
@@ -75,7 +76,7 @@ function leer(n) {
 }
 
 function leerTodo() {
-  return { pedidos: leer('pedidos'), pagos: leer('pagos'), movs: leer('movs'), notas: leer('notas'), stock: leer('stock') };
+  return { pedidos: leer('pedidos'), pagos: leer('pagos'), movs: leer('movs'), notas: leer('notas'), stock: leer('stock'), ajustes: ajustes() };
 }
 
 // El apóstrofo obliga a Sheets a guardar texto (evita fórmulas y fechas convertidas).
@@ -127,6 +128,13 @@ function buscarPedido(id) {
   const p = leer('pedidos').find(x => x.id === id);
   if (!p) throw new Error('El pedido ya no existe');
   return p;
+}
+
+// Ajustes de la app (plantillas de WhatsApp, datos de cuenta, método de envío): se comparten entre PC y celular.
+function ajustes() {
+  const o = {};
+  leer('ajustes').forEach(a => { o[a.id] = a.valor; });
+  return o;
 }
 
 // ---- Stock ----
@@ -267,6 +275,11 @@ function ejecutar(accion, d) {
     borrar('notas', d.id);
   } else if (accion === 'borrarHechas') {
     leer('notas').filter(x => Number(x.hecho) === 1).forEach(x => borrar('notas', x.id));
+  } else if (accion === 'ajuste') {
+    if (['plantillas', 'banco', 'envio'].indexOf(d.k) < 0) throw new Error('Ajuste no válido');
+    const v = String(d.v == null ? '' : d.v);
+    if (v.length > 30000) throw new Error('Demasiado largo');
+    guardar('ajustes', { id: d.k, valor: v });
   } else if (accion === 'stock') {
     const producto = texto(d.producto, 'producto'), color = texto(d.color, 'color').slice(0, 40), id = texto(d.id, 'id');
     const otra = tarjeta(producto, color);
