@@ -18,7 +18,7 @@ function doPost(e) {
     validarClave(req.clave);
     migrar();
     if (req.accion !== 'leer') ejecutar(req.accion, req.datos || {});
-    return salida({ ok: true, v: 6, datos: leerTodo() });
+    return salida({ ok: true, v: 7, datos: leerTodo() });
   } catch (err) {
     return salida({ ok: false, error: String(err.message || err) });
   } finally {
@@ -45,13 +45,16 @@ function validarClave(clave) {
 // Una sola vez: agrega las columnas nuevas a las hojas que ya existen (pedidos y notas).
 function migrar() {
   const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('MIG') === '5') return;
+  if (props.getProperty('MIG') === '6') return;
   ['pedidos', 'notas'].forEach(nombre => {
     const h = hoja(nombre), n = HOJAS[nombre].length;
     if (h.getMaxColumns() < n) h.insertColumnsAfter(h.getMaxColumns(), n - h.getMaxColumns());
     h.getRange(1, 1, 1, n).setValues([HOJAS[nombre]]);
   });
-  props.setProperty('MIG', '5');
+  // v7: las notas se reemplazan por la lista Por comprar; se vacían una sola vez.
+  const hn = hoja('notas');
+  if (hn.getLastRow() > 1) hn.deleteRows(2, hn.getLastRow() - 1);
+  props.setProperty('MIG', '6');
 }
 
 // Memoria por petición: cada hoja se lee una sola vez y se mantiene al día al escribir.
@@ -139,11 +142,21 @@ function ajustes() {
 
 // ---- Stock ----
 function norm(s) {
-  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+    .replace(/\bxxxl\b/g, '3xl').replace(/\bxxl\b/g, '2xl');
+}
+// Colores: negro = negra = negros = Negra. Solo cambian género y plural.
+const COLOR_ALIAS = { rosa: 'rosado', rosada: 'rosado', rosas: 'rosado', rosados: 'rosado', rosadas: 'rosado', grises: 'gris', azules: 'azul', cafes: 'cafe' };
+function normC(s) {
+  return norm(s).split(' ').map(w => {
+    if (COLOR_ALIAS[w]) return COLOR_ALIAS[w];
+    if (w.length > 3 && /s$/.test(w)) w = w.slice(0, -1);
+    return w.length > 3 ? w.replace(/[oa]$/, '') : w;
+  }).join(' ');
 }
 function tallasDe(c) { try { return JSON.parse(c.tallas) || {}; } catch (e) { return {}; } }
 function tarjeta(producto, color) {
-  return leer('stock').find(c => norm(c.producto) === norm(producto) && norm(c.color) === norm(color));
+  return leer('stock').find(c => norm(c.producto) === norm(producto) && normC(c.color) === normC(color));
 }
 function llave(t, talla) { const k = norm(talla); return Object.keys(t).find(x => norm(x) === k); }
 function guardaTarjeta(c, t) { c.tallas = JSON.stringify(t); guardar('stock', c); }
@@ -304,7 +317,12 @@ function ejecutar(accion, d) {
     t[d.talla] = Math.max(0, (Number(t[d.talla]) || 0) + Math.round(Number(d.delta) || 0));
     guardaTarjeta(c, t);
   } else if (accion === 'comprado') {
-    if (!sumaStock(d.producto, d.color, d.talla, d.cant, true)) throw new Error('No hay stock creado para ' + d.producto + ' ' + d.color);
+    // Si el color aún no tiene tarjeta de stock, se crea con lo comprado.
+    if (!sumaStock(d.producto, d.color, d.talla, d.cant, true)) {
+      if (!norm(d.talla)) throw new Error('Falta la talla');
+      const t = {}; t[String(d.talla).trim().slice(0, 12)] = cantidad(d.cant);
+      guardaTarjeta({ id: texto(d.id, 'id'), fecha: hoy, producto: texto(d.producto, 'producto'), color: texto(d.color, 'color').slice(0, 40) }, t);
+    }
   } else if (accion === 'borrarStock') {
     borrar('stock', d.id);
   } else if (accion === 'borrarMov') {

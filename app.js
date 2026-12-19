@@ -185,8 +185,16 @@ function eventos() {
 }
 
 /* ---------- Stock: lo reservado y lo que falta se calcula siempre desde los pedidos ---------- */
-const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-const ORD_T = ['xxs', 'xs', 's', 'm', 'l', 'xl', 'xxl', '3xl'];
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/\bxxxl\b/g, '3xl').replace(/\bxxl\b/g, '2xl');
+// Colores: negro = negra = negros. Solo cambian género y plural (igual que en Code.gs).
+const COLOR_ALIAS = { rosa: 'rosado', rosada: 'rosado', rosas: 'rosado', rosados: 'rosado', rosadas: 'rosado', grises: 'gris', azules: 'azul', cafes: 'cafe' };
+const normC = s => norm(s).split(' ').map(w => {
+  if (COLOR_ALIAS[w]) return COLOR_ALIAS[w];
+  if (w.length > 3 && /s$/.test(w)) w = w.slice(0, -1);
+  return w.length > 3 ? w.replace(/[oa]$/, '') : w;
+}).join(' ');
+const COMPRABLES = ['Polera estampada', 'Polerón', 'Ropa de mujer'];
+const ORD_T = ['xxs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl'];
 const ordT = (a, b) => {
   const x = ORD_T.indexOf(norm(a)), y = ORD_T.indexOf(norm(b));
   if (x >= 0 && y >= 0) return x - y; if (x >= 0) return -1; if (y >= 0) return 1;
@@ -196,15 +204,18 @@ const ordT = (a, b) => {
 const cantItem = i => Math.max(1, Math.round(Number(i.cant) || 1));
 // Lo que piden los pedidos pendientes (nuevos) de un producto, color y talla.
 const demandaDe = (pr, co, ta) => db.pedidos.filter(p => p.estado === 'pendiente' && Number(p.reserva) === 1)
-  .reduce((s, p) => s + p.lista.filter(i => norm(i.producto) === norm(pr) && norm(i.color) === norm(co) && norm(i.talla) === norm(ta)).reduce((t, i) => t + cantItem(i), 0), 0);
-const tarjetaDe = (pr, co) => (db.stock || []).find(c => norm(c.producto) === norm(pr) && norm(c.color) === norm(co));
+  .reduce((s, p) => s + p.lista.filter(i => norm(i.producto) === norm(pr) && normC(i.color) === normC(co) && norm(i.talla) === norm(ta)).reduce((t, i) => t + cantItem(i), 0), 0);
+const tarjetaDe = (pr, co) => (db.stock || []).find(c => norm(c.producto) === norm(pr) && normC(c.color) === normC(co));
 function stockCalc(excluir = '') {
-  const mapa = {}, porPed = {}, faltas = [];
+  const mapa = {}, porPed = {}, faltas = [], virt = {};
   (db.stock || []).forEach(c => Object.keys(c.t).forEach(lb => { const f = Number(c.t[lb]) || 0; mapa[c.id + '|' + norm(lb)] = { c, lb, F: f, rest: f, res: 0, falta: 0, dem: [] }; }));
   db.pedidos.filter(p => p.estado === 'pendiente' && Number(p.reserva) === 1 && p.id !== excluir)
     .sort((a, b) => idTs(a.id) - idTs(b.id) || (a.id > b.id ? 1 : -1)).forEach(p => p.lista.forEach(it => {
-      const c = tarjetaDe(it.producto, it.color); if (!c || !norm(it.talla)) return;
-      const e = mapa[c.id + '|' + norm(it.talla)] ||= { c, lb: String(it.talla).trim(), F: 0, rest: 0, res: 0, falta: 0, dem: [] };
+      if (!norm(it.talla)) return;
+      let c = tarjetaDe(it.producto, it.color);
+      // Prenda sin tarjeta de stock: cuenta como stock 0 y va a Por comprar.
+      if (!c) { if (!COMPRABLES.includes(it.producto) || !norm(it.color)) return; const vk = norm(it.producto) + '|' + normC(it.color); c = virt[vk] ||= { id: 'v:' + vk, producto: it.producto, color: String(it.color).trim().replace(/^./, m => m.toUpperCase()), t: {}, virtual: true }; }
+      const e = mapa[c.id + '|' + norm(it.talla)] ||= { c, lb: c.virtual ? String(it.talla).trim().toUpperCase() : String(it.talla).trim(), F: 0, rest: 0, res: 0, falta: 0, dem: [] };
       const q = cantItem(it), r = Math.min(q, e.rest);
       e.rest -= r; e.res += r; e.falta += q - r;
       e.dem.push({ pid: p.id, nombre: p.nombre, q, res: r, falta: q - r });
@@ -215,6 +226,27 @@ function stockCalc(excluir = '') {
   return { mapa, porPed, faltas };
 }
 let CALC = { porPed: {} };
+// Lista Por comprar: una línea por prenda (producto + color + talla) con lo que piden los pedidos y lo que anotas tú.
+const llaveP = (p, c, t) => norm(p) + '|' + normC(c) + '|' + norm(t);
+function lineasComprar() {
+  const L = {};
+  stockCalc().faltas.forEach(e => { L[llaveP(e.c.producto, e.c.color, e.lb)] = { key: e.c.id + '|' + norm(e.lb), producto: e.c.producto, color: e.c.color, talla: e.lb, auto: e.falta, dem: e.dem.filter(d => d.falta), manual: 0, notas: [] }; });
+  db.notas.forEach(n => n.lista.forEach(i => {
+    const k = llaveP(i.producto, i.color, i.talla), c = tarjetaDe(i.producto, i.color);
+    const l = L[k] ||= { key: 'm:' + k, producto: i.producto, color: c ? c.color : i.color, talla: i.talla, auto: 0, dem: [], manual: 0, notas: [] };
+    l.manual += cantItem(i); l.notas.push(n);
+  }));
+  return Object.values(L).sort((a, b) => PRODUCTOS.indexOf(a.producto) - PRODUCTOS.indexOf(b.producto) || a.color.localeCompare(b.color, 'es') || ordT(a.talla, b.talla));
+}
+// Baja n de la parte manual de una línea (borra las notas que queden en 0).
+async function bajaManual(l, n) {
+  for (const nt of l.notas) {
+    if (n <= 0) break;
+    const q = cantItem(nt.lista[0]), r = Math.min(q, n); n -= r;
+    if (q - r <= 0) await api('borrarNota', { id: nt.id });
+    else await api('nota', { id: nt.id, texto: 'Manual', items: [{ ...nt.lista[0], cant: String(q - r) }] });
+  }
+}
 
 /* ---------- Mensajes de WhatsApp: plantillas, datos de cuenta y envío (se guardan en Sheets) ---------- */
 const PLANTILLAS = [
@@ -307,7 +339,6 @@ async function ejecutar(a, id, el) {
     if (Object.keys(c.t).some(x => norm(x) === norm(lb))) return aviso('Esa talla ya existe');
     hacer('stock', { id, producto: c.producto, color: c.color, tallas: { ...c.t, [lb]: demandaDe(c.producto, c.color, lb) } });
   }
-  else if (a === 'notaPrendas') formNota();
   else if (a === 'filtro') { filtro = id; lim = 20; render(); }
   else if (a === 'mas') { lim += 20; pintaLista(); }
   else if (a === 'meses') { mes = hoy().slice(0, 7); render(); scrollTo(0, 0); }
@@ -360,22 +391,24 @@ async function ejecutar(a, id, el) {
     const k = await hoja(esc(m.detalle), [{ k: 'editarMov', t: 'Editar', i: ICO.edit }, { k: 'borrarMov', t: 'Eliminar', i: ICO.trash, peligro: true }]);
     if (k === 'editarMov') movForm(m); else if (k === 'borrarMov') ejecutar('borrarMov', id);
   }
-  else if (a === 'notaHecho') {
-    const n = db.notas.find(x => x.id === id); if (!n) return;
-    const nueva = Number(n.hecho) ? 0 : 1;
-    let sumar = false;
-    if (nueva && n.lista.some(i => tarjetaDe(i.producto, i.color))) sumar = !!await dialogo({ titulo: '¿Sumar al stock?', texto: 'Se suman las prendas de esta nota a tu stock.', ok: 'Sí, sumar', no: 'No sumar' });
-    hacer('notaHecho', { id, hecho: nueva, sumar });
-  }
-  else if (a === 'notaMenu') {
-    const n = db.notas.find(x => x.id === id); if (!n) return;
-    const k = await hoja(esc(n.texto.length > 50 ? n.texto.slice(0, 50) + '…' : n.texto), [{ k: 'editarNota', t: 'Editar', i: ICO.edit }, { k: 'borrarNota', t: 'Eliminar', i: ICO.trash, peligro: true }]);
-    if (k === 'editarNota') formNota(n); else if (k === 'borrarNota') hacer('borrarNota', { id });
-  }
   else if (a === 'comprado') {
-    const e = stockCalc().mapa[id]; if (!e) return;
-    const t = await dialogo({ titulo: 'Comprado', texto: `${e.c.producto} · ${e.c.color} · ${e.lb}: ¿cuántas compraste?`, campo: 'Cantidad', valor: String(e.falta), modo: 'numeric', ok: 'Sumar al stock' });
-    const n = Math.round(Number(t)); if (n > 0) hacer('comprado', { producto: e.c.producto, color: e.c.color, talla: e.lb, cant: n });
+    const l = lineasComprar().find(x => x.key === id); if (!l) return;
+    const t = await dialogo({ titulo: 'Comprado', texto: `${l.producto} · ${l.color} · ${l.talla}: ¿cuántas compraste?`, campo: 'Cantidad', valor: String(l.auto + l.manual), modo: 'numeric', ok: 'Sumar al stock' });
+    const n = Math.round(Number(t)); if (!(n > 0)) return;
+    if (!await api('comprado', { id: uid(), producto: l.producto, color: l.color, talla: l.talla, cant: n })) return;
+    // Lo comprado cubre primero los pedidos (solo, por la reserva) y lo que sobra descuenta de lo manual.
+    await bajaManual(l, Math.max(0, n - l.auto));
+    render();
+  }
+  else if (a === 'compraNueva') compraForm();
+  else if (a === 'compraMenu') {
+    const l = lineasComprar().find(x => x.key === id); if (!l) return;
+    const k = await hoja(esc(l.color + ' · ' + l.talla), [{ k: 'ed', t: 'Cambiar lo mío', d: 'Ahora: ' + l.manual, i: ICO.edit }, { k: 'del', t: 'Quitar lo mío', i: ICO.trash, peligro: true }]);
+    if (k === 'del') { await bajaManual(l, l.manual); render(); }
+    else if (k === 'ed') {
+      const t = await dialogo({ titulo: 'Mi cantidad', texto: `${l.producto} · ${l.color} · ${l.talla}`, campo: 'Cantidad', valor: String(l.manual), modo: 'numeric', ok: 'Guardar' });
+      const n = Math.round(Number(t)); if (t !== null && n >= 0) { await bajaManual(l, l.manual - n); render(); }
+    }
   }
   else if (a === 'stInc' || a === 'stDec') hacer('stockDelta', { id, talla: el.dataset.t, delta: a === 'stInc' ? 1 : -1 });
   else if (a === 'stSet') {
@@ -393,9 +426,6 @@ async function ejecutar(a, id, el) {
     const k = await hoja(esc(c.producto + ' · ' + c.color), [{ k: 'stockEditar', t: 'Editar', i: ICO.edit }, { k: 'stockBorrar', t: 'Eliminar', i: ICO.trash, peligro: true }]);
     if (k === 'stockEditar') stockForm(c);
     else if (k === 'stockBorrar' && await dialogo({ titulo: '¿Eliminar esta tarjeta?', texto: 'Los pedidos dejarán de descontar de ella.', ok: 'Sí, eliminar', peligro: true })) hacer('borrarStock', { id });
-  }
-  else if (a === 'borrarHechas') {
-    if (await dialogo({ titulo: '¿Borrar las notas hechas?', texto: 'Se eliminan todas las que marcaste como hechas.', ok: 'Sí, borrar', peligro: true })) hacer('borrarHechas', {});
   }
   else if (a === 'borrarMov') {
     if (await dialogo({ titulo: '¿Eliminar este movimiento?', texto: 'La caja cambiará.', ok: 'Sí, eliminar', peligro: true })) hacer('borrarMov', { id });
@@ -430,11 +460,11 @@ async function fabMenu() {
     ...(ver >= 3 ? [{ k: 'equipo', t: 'Equipo', d: 'Máquinas (no baja ganancia)', i: ICO.layers, c: 'c-purple' }] : []),
     { k: 'aporte', t: 'Aporte', d: 'Plata tuya al negocio', i: ICO.in, c: 'c-wa' },
     { k: 'retiro', t: 'Retiro', d: 'Plata que sacas', i: ICO.out, c: 'c-rose' },
-    ...(ver >= 5 ? [{ k: 'stock', t: 'Stock', d: 'Prendas que tienes', i: ICO.box, c: 'c-sky' }, { k: 'nota', t: 'Por comprar', d: 'Nota o lista de prendas', i: ICO.note, c: 'c-cyan', ancho: true }] : [])
+    ...(ver >= 5 ? [{ k: 'stock', t: 'Stock', d: 'Prendas que tienes', i: ICO.box, c: 'c-sky' }, { k: 'nota', t: 'Por comprar', d: 'Prendas a comprar', i: ICO.note, c: 'c-cyan', ancho: true }] : [])
   ], '', true);
   if (k === 'pedido') formPedido();
   else if (k === 'stock') { tab = 'stk'; sub = 'tengo'; render(); scrollTo(0, 0); stockForm(); }
-  else if (k === 'nota') { tab = 'stk'; sub = 'comprar'; render(); scrollTo(0, 0); setTimeout(() => $('#nt')?.focus(), 80); }
+  else if (k === 'nota') { tab = 'stk'; sub = 'comprar'; render(); scrollTo(0, 0); compraForm(); }
   else if (k) { mes = ''; movForm(null, k); }
 }
 $('#fab').onclick = $('#fabd').onclick = fabMenu;
