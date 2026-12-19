@@ -1,6 +1,6 @@
 /* Oddways · pantallas: Inicio, Pedidos, Caja, Stock / Por comprar, Mensajes WhatsApp y formularios. */
 
-const OPC = '<small class="op">opcional</small>';
+const OPC = '<small class="opc">opcional</small>';
 const campo = (t, inner, ayuda = '') => `<label class="campo"><span>${t}</span>${inner}${ayuda ? `<em>${ayuda}</em>` : ''}</label>`;
 const pct = (a, b) => b > 0 ? Math.min(100, Math.max(0, Math.round(a / b * 100))) : 0;
 const fmtWA = t => esc(t).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
@@ -131,10 +131,10 @@ function tarjetaPedido(p) {
     ${p.lista.map(i => `<div class="lin"><b>${linea(i)}</b>${i.estampado ? `<small>${esc(i.estampado)}</small>` : ''}</div>`).join('')}
     ${(CALC.porPed[p.id] || []).map(f => `<div class="lin falta"><b>Falta ${f.n}</b><small>${esc(f.txt)}</small></div>`).join('')}
     <div class="pagos">${pagosDe(p.id).map(x => `<div class="row"><small>${esc(x.fecha)} ${x.monto < 0 ? 'Devolución' : 'Pago'} ${$h(Number(x.monto))}</small>${c ? '' : `<button class="x-pago" data-a="borrarPago" data-id="${esc(x.id)}" aria-label="Borrar pago">✕</button>`}</div>`).join('')}</div>
-    ${c ? '' : `<div class="acc">${falta > 0 ? bt('abonar', p.id, 'Abono') + bt('completo', p.id, 'Pagó todo', 'btn-primary') : ''}
+    ${c ? '' : `<div class="acc">${falta > 0 ? bt('abonar', p.id, 'Abono', 'btn-soft span2') : ''}
       ${bt('estado', p.id, p.estado === 'pendiente' ? 'Entregado' : 'Volver a pendiente', 'btn-soft span2')}</div>`}
     ${bt('menu', p.id, 'Más ⋯', 'btn-ghost btn-block mas-op')}</div>`;
-  const barra = c || p.precio <= 0 ? '' : `<div class="pb"><div class="pb-t"><small>${falta > 0 ? 'Abonado ' + pct(pg, p.precio) + '%' : 'Pagado completo'}</small><small>${falta > 0 ? 'Falta ' + $h(falta) : ''}</small></div><div class="pbar ${falta > 0 ? '' : 'full'}"><i style="width:${pct(pg, p.precio)}%"></i></div></div>`;
+  const barra = c || p.precio <= 0 ? '' : `<div class="pb"><div class="pb-t"><small>${falta > 0 ? 'Abonado ' + pct(pg, p.precio) + '%' : 'Pagado completo'}</small><small>${falta > 0 ? 'Falta ' + $h(falta) : ''}</small></div><div class="pbar ${falta > 0 ? '' : 'listo'}"><i style="width:${pct(pg, p.precio)}%"></i></div></div>`;
   const pie = ver >= 3 && p.estado === 'pendiente' ? `<div class="pie"><span>${svg(ICO.bell)}Notificación directa</span><button class="btn-wa btn-sm" data-a="wa" data-id="${esc(p.id)}">${waIco()}Avisar</button></div>` : '';
   return `<div class="card ped ${ab ? 'abierto' : ''}" data-a="abrir" data-id="${esc(p.id)}">
     <div class="ph">${avatar(p.nombre)}<div class="pi"><b class="pn">${esc(p.nombre)}</b><small>${resumen}</small></div>
@@ -150,7 +150,7 @@ function tarjetaDeuda(p) {
   const pg = pagado(p.id), falta = p.precio - pg;
   return `<div class="card"><div class="ph">${avatar(p.nombre)}<div class="pi"><b class="pn">${esc(p.nombre)}</b><small>${esc(p.fecha)} · pedido de ${$h(p.precio)}</small></div><b class="pp deuda">${$h(falta)}</b></div>
     <div class="pst"><span class="pill debe">Pagado ${$h(pg)}</span>${pillEntrega(p)}${p.estado === 'entregado' ? '<span class="pill ok">Entregado</span>' : ''}</div>
-    <div class="acc">${bt('abonar', p.id, 'Abono')}${bt('completo', p.id, 'Pagó todo', 'btn-primary')}${ver >= 3 ? `<button class="btn-wa btn-sm span2" data-a="wa" data-id="${esc(p.id)}">${waIco()}Avisar</button>` : ''}</div></div>`;
+    <div class="acc">${bt('abonar', p.id, 'Abono')}${ver >= 3 ? `<button class="btn-wa btn-sm span2" data-a="wa" data-id="${esc(p.id)}">${waIco()}Avisar</button>` : ''}</div></div>`;
 }
 function pintaLista() {
   CALC = ver >= 5 ? stockCalc() : { porPed: {} };
@@ -417,6 +417,7 @@ const pillsTpl = (sel, a) => AJ.plantillas.map(t => `<button class="tp ${t.id ==
 const burbuja = txt => `<div class="wa-bg"><div class="wa-bub">${fmtWA(txt).replace(/\n/g, '<br>')}<small>Vista previa</small></div></div>`;
 
 function avisar(p) {
+  if (!AJ.plantillas.length) return aviso('No tienes plantillas. Créalas en Mensajes');
   const f = saldo(p);
   WAS = { pid: p.id, tpl: p.estado !== 'pendiente' ? 'recordatorio' : 'listo_saldo' };
   if (f <= 0 && WAS.tpl === 'recordatorio') WAS.tpl = 'confirmacion';
@@ -424,7 +425,7 @@ function avisar(p) {
 }
 function pintaWa() {
   const p = db.pedidos.find(x => x.id === WAS.pid); if (!p) return cerrarPanel();
-  const t = tplDe(WAS.tpl); WAS.tpl = t.id;
+  const t = tplDe(WAS.tpl); if (!t) return cerrarPanel(); WAS.tpl = t.id;
   panel(`<div class="grip"></div><div class="row"><h3>Avisar a ${esc(p.nombre)}</h3><button class="x-btn" data-x aria-label="Cerrar">${svg(ICO.x)}</button></div>
     <div class="tps">${pillsTpl(WAS.tpl, 'waTpl')}</div>
     ${burbuja(mensaje(WAS.tpl, p))}
@@ -435,8 +436,14 @@ function vMsj() {
   if (!MS.pid || !db.pedidos.some(p => p.id === MS.pid)) MS.pid = '';
   const cand = db.pedidos.filter(p => p.estado !== 'cancelado' && (p.estado === 'pendiente' || saldo(p) > 0)).reverse();
   if (!MS.pid && cand[0]) MS.pid = cand[0].id;
-  const t = tplDe(MS.tpl); MS.tpl = t.id;
-  const p = db.pedidos.find(x => x.id === MS.pid), custom = !PLANTILLAS.some(x => x.id === t.id);
+  const t = tplDe(MS.tpl);
+  if (!t) {
+    $('#main').innerHTML = `<div class="pg tit"><div class="wa-h"><span class="ic c-wa">${waIco()}</span><div><h1>Mensajes</h1><p>Plantillas de WhatsApp</p></div></div><button class="btn-wa btn-sm" data-a="msNueva">+ Nueva</button></div>
+      <div class="vacio">No tienes plantillas.<br>Crea una o recupera las originales.</div><button class="btn btn-soft btn-block" data-a="msReset">Recuperar originales</button>`;
+    return;
+  }
+  MS.tpl = t.id;
+  const p = db.pedidos.find(x => x.id === MS.pid), esBase = PLANTILLAS.some(x => x.id === t.id);
   const usaCuenta = t.body.includes('{datos_cuenta}'), usaEnvio = t.body.includes('{envio}');
   const bk = [['banco', 'Banco'], ['tipo', 'Tipo de cuenta'], ['numero', 'N° de cuenta'], ['rut', 'RUT'], ['nombre', 'Nombre'], ['correo', 'Correo']];
   $('#main').innerHTML = `<div class="pg tit"><div class="wa-h"><span class="ic c-wa">${waIco()}</span><div><h1>Mensajes</h1><p>Plantillas de WhatsApp</p></div></div><button class="btn-wa btn-sm" data-a="msNueva">+ Nueva</button></div>
@@ -446,7 +453,7 @@ function vMsj() {
     <div class="card">
       <textarea id="ms-body" rows="9" maxlength="1500" aria-label="Texto del mensaje">${esc(t.body)}</textarea>
       <small class="dim">Variables: {nombre} {producto} {total} {pagado} {saldo} {envio} {datos_cuenta}. Usa *negrita*.</small>
-      <div class="dlg-b"><button class="btn btn-primary btn-sm" data-a="msGuardar">Guardar</button>${custom ? '<button class="btn btn-ghost btn-sm" data-a="msEliminar">Eliminar</button>' : '<button class="btn btn-ghost btn-sm" data-a="msRestaurar">Restaurar</button>'}</div>
+      <div class="dlg-b"><button class="btn btn-primary btn-sm" data-a="msGuardar">Guardar</button>${esBase ? '<button class="btn btn-ghost btn-sm" data-a="msRestaurar">Restaurar</button>' : ''}<button class="btn btn-ghost btn-sm" data-a="msEliminar">Eliminar</button></div>
     </div>
     ${usaCuenta ? `<div class="card"><b>Datos de cuenta</b><small class="dim">Se guardan en tu Sheet y se pegan en el mensaje.</small><div class="bk">${bk.map(([k, l]) => `<label class="campo"><span>${l}</span><input id="bk-${k}" maxlength="60" value="${esc(AJ.banco[k])}"></label>`).join('')}</div><button class="btn btn-soft btn-sm" data-a="msBanco">Guardar datos</button></div>` : ''}
     ${usaEnvio ? `<div class="card"><b>Método de envío</b><div class="tps">${ENVIOS.map((e, i) => `<button class="tp ${AJ.envio === e ? 'on' : ''}" data-a="msEnvio" data-id="${i}">${esc(e)}</button>`).join('')}</div></div>` : ''}
@@ -454,15 +461,16 @@ function vMsj() {
     <h3 class="sec">2. ¿A quién enviar?</h3>
     <div class="rej">${cand.map(c => `<button class="dest ${c.id === MS.pid ? 'on' : ''}" data-a="msPed" data-id="${esc(c.id)}">${avatar(c.nombre)}<div class="pi"><b>${esc(c.nombre)}</b><small>${c.lista.length ? linea(c.lista[0]) : ''}${saldo(c) > 0 ? ' · Falta ' + $h(saldo(c)) : ''}</small></div><i class="radio"></i></button>`).join('') || '<div class="vacio">No hay pedidos pendientes ni con saldo.</div>'}</div>
     ${p ? `<h3 class="sec">3. Vista previa</h3><div id="prev">${burbuja(mensaje(MS.tpl, p))}</div>
-    <div class="dlg-b"><button class="btn btn-soft" data-a="msCopiar">Copiar mensaje</button><button class="btn btn-wa" data-a="msEnviar">${waIco()}Enviar por WhatsApp</button></div>` : ''}
+    <div class="dlg-b"><button class="btn btn-soft" data-a="msCopiar">Copiar</button><button class="btn btn-wa" data-a="msEnviar">${waIco()}Enviar</button></div>` : ''}
     </div></div>`;
   const ta = $('#ms-body');
   ta.oninput = () => { t.body = ta.value; if (p) $('#prev').innerHTML = burbuja(mensaje(MS.tpl, p)); };
 }
 function msjAccion(a, id, el) {
   if (a === 'nuevo') return formPedido();
-  const t = tplDe(MS.tpl), p = db.pedidos.find(x => x.id === MS.pid);
-  if (a === 'msTpl') { MS.tpl = id; vMsj(); }
+  const t = tplDe(MS.tpl) || {}, p = db.pedidos.find(x => x.id === MS.pid);
+  if (a === 'msReset') { AJ.plantillas = PLANTILLAS.map(x => ({ ...x })); MS.tpl = AJ.plantillas[0].id; guardaAjuste('plantillas'); }
+  else if (a === 'msTpl') { MS.tpl = id; vMsj(); }
   else if (a === 'msPed') { MS.pid = id; vMsj(); }
   else if (a === 'msNueva') {
     dialogo({ titulo: 'Nueva plantilla', texto: 'Ponle un nombre corto.', campo: 'Ej: Gracias por tu compra', modo: 'text', ok: 'Crear' }).then(n => {
@@ -471,11 +479,12 @@ function msjAccion(a, id, el) {
       AJ.plantillas.push(nt); MS.tpl = nt.id; vMsj(); guardaAjuste('plantillas');
     });
   }
+  else if (!t.id && a.startsWith('ms') && a !== 'msNueva') return;
   else if (a === 'msGuardar') { t.body = $('#ms-body').value.trim() || t.body; guardaAjuste('plantillas'); }
   else if (a === 'msRestaurar') { const d = PLANTILLAS.find(x => x.id === t.id); if (d) { t.body = d.body; guardaAjuste('plantillas'); } }
   else if (a === 'msEliminar') {
-    dialogo({ titulo: '¿Eliminar plantilla?', texto: t.label, ok: 'Sí, eliminar', peligro: true }).then(ok => {
-      if (!ok) return; AJ.plantillas = AJ.plantillas.filter(x => x.id !== t.id); MS.tpl = AJ.plantillas[0].id; guardaAjuste('plantillas');
+    dialogo({ titulo: '¿Eliminar plantilla?', texto: t.label + '. Podrás recuperar las originales después.', ok: 'Sí, eliminar', peligro: true }).then(ok => {
+      if (!ok) return; AJ.plantillas = AJ.plantillas.filter(x => x.id !== t.id); MS.tpl = AJ.plantillas[0]?.id || ''; guardaAjuste('plantillas');
     });
   }
   else if (a === 'msBanco') { Object.keys(BANCO).forEach(k => AJ.banco[k] = ($('#bk-' + k)?.value || '').trim()); guardaAjuste('banco'); }

@@ -229,8 +229,9 @@ const BANCO = { banco: '', tipo: '', numero: '', rut: '', nombre: '', correo: ''
 let AJ = { plantillas: [], banco: { ...BANCO }, envio: ENVIOS[0] };
 function leeAjustes() {
   const j = (k, d) => { try { const v = JSON.parse(db.ajustes?.[k]); return v ?? d; } catch { return d; } };
-  const g = j('plantillas', []), ids = new Set(g.map(t => t.id));
-  AJ.plantillas = [...g, ...PLANTILLAS.filter(t => !ids.has(t.id)).map(t => ({ ...t }))];
+  // Si ya guardaste tus plantillas, se respetan tal cual (también las que borraste).
+  const g = j('plantillas', null);
+  AJ.plantillas = Array.isArray(g) ? g : PLANTILLAS.map(t => ({ ...t }));
   AJ.banco = { ...BANCO, ...j('banco', {}) };
   AJ.envio = db.ajustes?.envio || ENVIOS[0];
 }
@@ -309,7 +310,14 @@ async function ejecutar(a, id, el) {
   else if (a === 'estado') {
     const falta = p.estado === 'pendiente' && ver >= 5 ? (stockCalc().porPed[id] || []).reduce((s, x) => s + x.n, 0) : 0;
     if (falta && !await dialogo({ titulo: 'Falta stock', texto: `Te faltan ${falta} ${falta === 1 ? 'prenda' : 'prendas'} para este pedido. ¿Entregar igual?`, ok: 'Sí, entregar' })) return;
-    hacer('estado', { id, estado: p.estado === 'pendiente' ? 'entregado' : 'pendiente' });
+    if (p.estado !== 'pendiente') return hacer('estado', { id, estado: 'pendiente' });
+    // Al entregar se cobra lo que falta: queda pagado.
+    const resta = saldo(p);
+    if (resta > 0) {
+      if (!await dialogo({ titulo: 'Entregado', texto: 'Se registra el pago de ' + $$(resta) + ' y queda pagado.', ok: 'Entregar' })) return;
+      if (!await api('pago', { id: uid(), pedidoId: id, monto: resta })) return;
+    }
+    hacer('estado', { id, estado: 'entregado' });
   }
   else if (a === 'wa') avisar(p);
   else if (a === 'waTpl') { WAS.tpl = id; pintaWa(); }
